@@ -1,0 +1,19 @@
+# dependencies / builds
+portfolio/node_modules/
+portfolio/.next/
+portfolio/out/
+portfolio/*.tsbuildinfo
+portfolio/.dev-server.log
+portfolio/.dev-server.err.log
+portfolio/.dev-server.pid
+
+# local environment
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
