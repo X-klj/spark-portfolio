@@ -8,6 +8,8 @@ import { baseUrl } from "@/lib/site";
 import { Icon } from "@/components/ui/Icon";
 import { WorkMedia } from "@/components/media/WorkMedia";
 import { WorkDetailActions } from "@/components/works/WorkDetailActions";
+import { WorkAuthor } from "@/components/works/WorkAuthor";
+import { WorkReactions } from "@/components/works/WorkReactions";
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -86,6 +88,8 @@ export default async function WorkPage({ params }: WorkPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="wrap detail" data-slug={work.slug}>
+        <WorkAuthor author={work.author} />
+
         <div className="detail__top">
           <Link className="detail__back" href="/works">
             <Icon name="arrowLeft" size={11} />
@@ -202,6 +206,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
           </div>
         </div>
       </div>
+      <WorkReactions slug={work.slug} />
     </div>
   );
 }

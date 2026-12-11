@@ -68,6 +68,7 @@ docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/0
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/003_user_avatars.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/004_work_owners.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/005_work_prompts.sql
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/006_social.sql
 ```
 
 会新增：
@@ -262,6 +263,26 @@ curl -X POST http://localhost:4000/api/works \
 `works.uploaded_by` 记录上传者。`DELETE /api/works/:slug` 只允许上传者本人调用；其他登录用户返回 `403`，未登录返回 `401`。
 
 前端作品页已经从静态 `works.ts` 切换为读取该 API；后端不可用时会回退到内置静态作品。
+
+## 作者与互动
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/users/:id` | 作者公开资料与该作者的作品 |
+| `GET` | `/api/users/:id/follow-state` | 当前用户是否已关注 |
+| `POST` | `/api/users/:id/follow` | 关注作者，必须登录 |
+| `DELETE` | `/api/users/:id/follow` | 取消关注 |
+| `GET` | `/api/works/:slug/reactions` | 点赞数、收藏数与当前用户状态 |
+| `POST` | `/api/works/:slug/like` | 点赞，必须登录 |
+| `DELETE` | `/api/works/:slug/like` | 取消点赞 |
+| `POST` | `/api/works/:slug/favorite` | 收藏，必须登录 |
+| `DELETE` | `/api/works/:slug/favorite` | 取消收藏 |
+
+相关表：
+
+- `follows`
+- `work_likes`
+- `work_favorites`
 
 ## 用户头像
 

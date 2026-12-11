@@ -9,6 +9,7 @@ import { HttpError } from "../lib/errors.js";
 import { uploadsDir, workUpload } from "../lib/upload.js";
 import { parse, workCreateSchema } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
+import { optionalAuth } from "../middleware/optional-auth.js";
 
 const router = Router();
 
@@ -18,7 +19,7 @@ function publicAssetUrl(value) {
   return `${config.PUBLIC_API_URL.replace(/\/$/, "")}${value}`;
 }
 
-function serializeWork(row, media, paragraphs, tags, tools) {
+function serializeWork(row, media, paragraphs, tags, tools, author) {
   return {
     id: row.id,
     slug: row.slug,
@@ -36,6 +37,15 @@ function serializeWork(row, media, paragraphs, tags, tools) {
     tags,
     credits: row.credits ?? undefined,
     uploadedBy: row.uploaded_by ?? null,
+    author: author
+      ? {
+          id: author.id,
+          name: author.name,
+          avatarUrl: author.avatar_url
+            ? publicAssetUrl(author.avatar_url)
+            : null,
+        }
+      : null,
     featured: Boolean(row.featured),
     order: row.sort_order,
     media: media.map((item) => ({
@@ -50,22 +60,38 @@ function serializeWork(row, media, paragraphs, tags, tools) {
   };
 }
 
-export async function loadWorks(whereSlug) {
+export async function loadWorks(whereSlug, uploadedBy) {
+  const conditions = ["status = 'published'"];
+  const params = [];
+
+  if (whereSlug) {
+    conditions.push("slug = ?");
+    params.push(whereSlug);
+  }
+  if (uploadedBy) {
+    conditions.push("uploaded_by = ?");
+    params.push(uploadedBy);
+  }
+
   const rows = await query(
     `SELECT id, slug, title, title_en, work_year, work_type, cover_url, cover_alt,
             aspect, summary, prompt, credits, featured, sort_order, uploaded_by
      FROM works
-     WHERE status = 'published' ${whereSlug ? "AND slug = ?" : ""}
+     WHERE ${conditions.join(" AND ")}
      ORDER BY sort_order ASC, id ASC`,
-    whereSlug ? [whereSlug] : []
+    params
   );
 
   if (rows.length === 0) return [];
 
   const ids = rows.map((row) => row.id);
   const placeholders = ids.map(() => "?").join(", ");
+  const uploaderIds = [
+    ...new Set(rows.map((row) => row.uploaded_by).filter(Boolean)),
+  ];
+  const uploaderPlaceholders = uploaderIds.map(() => "?").join(", ");
 
-  const [mediaRows, paragraphRows, tagRows, toolRows] = await Promise.all([
+  const [mediaRows, paragraphRows, tagRows, toolRows, authorRows] = await Promise.all([
     query(
       `SELECT work_id, kind, src, poster, alt, width, height, caption
        FROM work_media
@@ -96,6 +122,14 @@ export async function loadWorks(whereSlug) {
        ORDER BY wt.work_id ASC, wt.sort_order ASC`,
       ids
     ),
+    uploaderIds.length
+      ? query(
+          `SELECT id, name, avatar_url
+           FROM users
+           WHERE id IN (${uploaderPlaceholders})`,
+          uploaderIds
+        )
+      : Promise.resolve([]),
   ]);
 
   const byWork = new Map(ids.map((id) => [id, { media: [], paragraphs: [], tags: [], tools: [] }]));
@@ -104,6 +138,8 @@ export async function loadWorks(whereSlug) {
   for (const item of tagRows) byWork.get(item.work_id)?.tags.push(item.name);
   for (const item of toolRows) byWork.get(item.work_id)?.tools.push(item.name);
 
+  const authors = new Map(authorRows.map((author) => [author.id, author]));
+
   return rows.map((row) => {
     const related = byWork.get(row.id);
     return serializeWork(
@@ -111,7 +147,8 @@ export async function loadWorks(whereSlug) {
       related.media,
       related.paragraphs,
       related.tags,
-      related.tools
+      related.tools,
+      row.uploaded_by ? authors.get(row.uploaded_by) : null
     );
   });
 }
@@ -376,6 +413,128 @@ router.delete(
     }
 
     res.status(204).send();
+  })
+);
+
+async function getPublishedWorkId(slug) {
+  const rows = await query(
+    "SELECT id FROM works WHERE slug = ? AND status = 'published' LIMIT 1",
+    [slug]
+  );
+  return rows[0]?.id ?? null;
+}
+
+router.get(
+  "/:slug/reactions",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const workId = await getPublishedWorkId(req.params.slug);
+    if (!workId) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+
+    const [likeRows, favoriteRows] = await Promise.all([
+      query("SELECT COUNT(*) AS count FROM work_likes WHERE work_id = ?", [workId]),
+      query("SELECT COUNT(*) AS count FROM work_favorites WHERE work_id = ?", [workId]),
+    ]);
+
+    let liked = false;
+    let favorited = false;
+    if (req.auth?.user?.id) {
+      const [likedRows, favoritedRows] = await Promise.all([
+        query(
+          "SELECT 1 FROM work_likes WHERE user_id = ? AND work_id = ? LIMIT 1",
+          [req.auth.user.id, workId]
+        ),
+        query(
+          "SELECT 1 FROM work_favorites WHERE user_id = ? AND work_id = ? LIMIT 1",
+          [req.auth.user.id, workId]
+        ),
+      ]);
+      liked = likedRows.length > 0;
+      favorited = favoritedRows.length > 0;
+    }
+
+    res.json({
+      likeCount: Number(likeRows[0].count),
+      favoriteCount: Number(favoriteRows[0].count),
+      liked,
+      favorited,
+    });
+  })
+);
+
+router.post(
+  "/:slug/like",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const workId = await getPublishedWorkId(req.params.slug);
+    if (!workId) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+
+    await query(
+      "INSERT IGNORE INTO work_likes (user_id, work_id) VALUES (?, ?)",
+      [req.auth.user.id, workId]
+    );
+    const rows = await query(
+      "SELECT COUNT(*) AS count FROM work_likes WHERE work_id = ?",
+      [workId]
+    );
+    res.json({ liked: true, likeCount: Number(rows[0].count) });
+  })
+);
+
+router.delete(
+  "/:slug/like",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const workId = await getPublishedWorkId(req.params.slug);
+    if (!workId) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+
+    await query("DELETE FROM work_likes WHERE user_id = ? AND work_id = ?", [
+      req.auth.user.id,
+      workId,
+    ]);
+    const rows = await query(
+      "SELECT COUNT(*) AS count FROM work_likes WHERE work_id = ?",
+      [workId]
+    );
+    res.json({ liked: false, likeCount: Number(rows[0].count) });
+  })
+);
+
+router.post(
+  "/:slug/favorite",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const workId = await getPublishedWorkId(req.params.slug);
+    if (!workId) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+
+    await query(
+      "INSERT IGNORE INTO work_favorites (user_id, work_id) VALUES (?, ?)",
+      [req.auth.user.id, workId]
+    );
+    const rows = await query(
+      "SELECT COUNT(*) AS count FROM work_favorites WHERE work_id = ?",
+      [workId]
+    );
+    res.json({ favorited: true, favoriteCount: Number(rows[0].count) });
+  })
+);
+
+router.delete(
+  "/:slug/favorite",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const workId = await getPublishedWorkId(req.params.slug);
+    if (!workId) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+
+    await query(
+      "DELETE FROM work_favorites WHERE user_id = ? AND work_id = ?",
+      [req.auth.user.id, workId]
+    );
+    const rows = await query(
+      "SELECT COUNT(*) AS count FROM work_favorites WHERE work_id = ?",
+      [workId]
+    );
+    res.json({ favorited: false, favoriteCount: Number(rows[0].count) });
   })
 );
 

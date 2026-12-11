@@ -13,6 +13,7 @@ import { originGuard } from "./middleware/origin.js";
 import { uploadsDir } from "./lib/upload.js";
 import authRoutes from "./routes/auth.js";
 import worksRoutes from "./routes/works.js";
+import usersRoutes from "./routes/users.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, "../public");
@@ -106,6 +107,7 @@ app.get(
 
 app.use("/api/auth", authRoutes);
 app.use("/api/works", worksRoutes);
+app.use("/api/users", usersRoutes);
 
 app.use((req, res, next) => {
   next(new HttpError(404, "NOT_FOUND", "接口不存在"));

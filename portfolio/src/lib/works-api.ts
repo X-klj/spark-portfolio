@@ -29,3 +29,24 @@ export async function getWork(slug: string): Promise<Work | null> {
     return staticWorks.find((work) => work.slug === slug) ?? null;
   }
 }
+
+export type AuthorProfile = {
+  id: number;
+  name: string | null;
+  avatarUrl: string | null;
+  followerCount: number;
+};
+
+export async function getAuthor(
+  id: string
+): Promise<{ user: AuthorProfile; works: Work[] } | null> {
+  try {
+    const response = await fetch(`${apiBase}/api/users/${encodeURIComponent(id)}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as { user: AuthorProfile; works: Work[] };
+  } catch {
+    return null;
+  }
+}

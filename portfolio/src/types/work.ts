@@ -28,5 +28,10 @@ export interface Work {
   featured: boolean;
   order: number;
   uploadedBy?: number | null;
+  author?: {
+    id: number;
+    name: string | null;
+    avatarUrl: string | null;
+  } | null;
   media: MediaItem[];
 }
