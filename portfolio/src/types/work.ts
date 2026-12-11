@@ -20,6 +20,7 @@ export interface Work {
   coverAlt: string;
   aspect: "portrait" | "landscape" | "square";
   summary: string;
+  prompt?: string;
   description: string[];
   tools: string[];
   tags: string[];

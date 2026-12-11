@@ -159,6 +159,12 @@ export default async function WorkPage({ params }: WorkPageProps) {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+            {work.prompt ? (
+              <div className="detail__prompt">
+                <p className="mono-label">Prompt / 提示词</p>
+                <pre>{work.prompt}</pre>
+              </div>
+            ) : null}
             <WorkMedia media={work.media} workTitle={work.title} />
           </div>
         </div>

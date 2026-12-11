@@ -68,6 +68,7 @@ export const workCreateSchema = z.object({
   aspect: z.enum(["portrait", "landscape", "square"]),
   summary: z.string().trim().min(1, "请填写作品摘要").max(500),
   description: z.string().trim().max(10000).optional(),
+  prompt: z.string().trim().max(10000).optional(),
   tags: z.string().trim().max(2000).optional(),
   tools: z.string().trim().max(2000).optional(),
   featured: z.enum(["true", "false", "1", "0"]).optional(),

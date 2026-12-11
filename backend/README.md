@@ -67,6 +67,7 @@ docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/0
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/002_login_codes.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/003_user_avatars.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/004_work_owners.sql
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/005_work_prompts.sql
 ```
 
 会新增：
@@ -233,9 +234,10 @@ npm start
 `POST /api/works` 使用 `multipart/form-data`：
 
 - `cover`：封面图，必填，JPG / PNG / WebP，最大 10MB
+- `video`：影像作品的视频文件，MP4 / WebM，最大 100MB
 - `media`：可选，最多 12 张作品图片
 - `title`、`year`、`type`、`aspect`、`summary`：必填
-- `slug`、`titleEn`、`description`、`tags`、`tools`、`featured`、`credits`、`coverAlt`：可选
+- `slug`、`titleEn`、`description`、`prompt`、`tags`、`tools`、`featured`、`credits`、`coverAlt`：可选
 
 示例：
 
@@ -255,7 +257,7 @@ curl -X POST http://localhost:4000/api/works \
   -F "cover=@cover.jpg;type=image/jpeg"
 ```
 
-上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。
+上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。`works.prompt` 保存生成提示词；视频作品使用 `work_media.kind = "video"`，封面图作为视频 poster。
 
 `works.uploaded_by` 记录上传者。`DELETE /api/works/:slug` 只允许上传者本人调用；其他登录用户返回 `403`，未登录返回 `401`。
 

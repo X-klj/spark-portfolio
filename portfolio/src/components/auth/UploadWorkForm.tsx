@@ -12,6 +12,7 @@ export function UploadWorkForm() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [workType, setWorkType] = useState("image");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -77,8 +78,13 @@ export function UploadWorkForm() {
           </label>
           <label className="auth-field">
             <span>类型 *</span>
-            <select name="type" defaultValue="image">
+            <select
+              name="type"
+              value={workType}
+              onChange={(event) => setWorkType(event.currentTarget.value)}
+            >
               <option value="image">图像</option>
+              <option value="video">影像</option>
               <option value="series">系列</option>
             </select>
           </label>
@@ -105,6 +111,15 @@ export function UploadWorkForm() {
             <span>描述（每行一段）</span>
             <textarea name="description" rows={5} maxLength={10000} placeholder="第一段&#10;第二段" />
           </label>
+          <label className="auth-field auth-field--full">
+            <span>提示词</span>
+            <textarea
+              name="prompt"
+              rows={4}
+              maxLength={10000}
+              placeholder="生成这件作品时使用的提示词、参数或视觉命题"
+            />
+          </label>
           <label className="auth-field">
             <span>标签（逗号分隔）</span>
             <input name="tags" type="text" placeholder="生成图像, 系列, 暗黑" />
@@ -114,7 +129,7 @@ export function UploadWorkForm() {
             <input name="tools" type="text" placeholder="ComfyUI, Photoshop" />
           </label>
           <label className="auth-field auth-field--full">
-            <span>封面图 *</span>
+            <span>封面图 / 视频封面 *</span>
             <input
               className="auth-file"
               name="cover"
@@ -124,6 +139,18 @@ export function UploadWorkForm() {
               onChange={handleCoverChange}
             />
           </label>
+          {workType === "video" ? (
+            <label className="auth-field auth-field--full">
+              <span>视频文件 *</span>
+              <input
+                className="auth-file"
+                name="video"
+                type="file"
+                accept="video/mp4,video/webm"
+                required
+              />
+            </label>
+          ) : null}
           <label className="auth-field auth-field--full">
             <span>作品图片（可选，多选）</span>
             <input
@@ -148,7 +175,10 @@ export function UploadWorkForm() {
           <span className="auth-submit__arrow" aria-hidden="true">→</span>
         </button>
         <p className="auth-status" role="status" aria-live="polite">{status}</p>
-        <p className="auth-note">支持 JPG / PNG / WebP；封面最大 10MB。作品会归属当前登录账户，可在详情页删除。</p>
+        <p className="auth-note">
+          封面支持 JPG / PNG / WebP，视频支持 MP4 / WebM；视频最大 100MB。
+          作品和提示词会归属当前登录账户，可在详情页删除。
+        </p>
       </form>
     </>
   );

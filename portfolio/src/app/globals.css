@@ -1982,3 +1982,24 @@ input, select, textarea { font: inherit; }
   .auth-field--full { grid-column: 1; }
   .work-owner-actions { justify-content: flex-start; }
 }
+
+/* ---------- work prompt ---------- */
+.detail__prompt {
+  display: grid;
+  gap: 12px;
+  margin-top: clamp(28px, 4vw, 48px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.detail__prompt pre {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

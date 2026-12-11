@@ -39,7 +39,7 @@ npm run typecheck
 | `/login` | 邮箱验证码 / 密码登录 |
 | `/register` | 邮箱注册与验证邮件 |
 | `/account` | 当前账户、名称与头像设置、退出登录 |
-| `/upload` | 登录后上传作品 |
+| `/upload` | 登录后上传图像、影像与提示词 |
 | `/verify-email` | 邮箱验证结果页 |
 | 404 | 未匹配路径 |
 

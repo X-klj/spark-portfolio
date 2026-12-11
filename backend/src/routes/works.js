@@ -30,6 +30,7 @@ function serializeWork(row, media, paragraphs, tags, tools) {
     coverAlt: row.cover_alt,
     aspect: row.aspect,
     summary: row.summary,
+    prompt: row.prompt ?? undefined,
     description: paragraphs,
     tools,
     tags,
@@ -52,7 +53,7 @@ function serializeWork(row, media, paragraphs, tags, tools) {
 export async function loadWorks(whereSlug) {
   const rows = await query(
     `SELECT id, slug, title, title_en, work_year, work_type, cover_url, cover_alt,
-            aspect, summary, credits, featured, sort_order, uploaded_by
+            aspect, summary, prompt, credits, featured, sort_order, uploaded_by
      FROM works
      WHERE status = 'published' ${whereSlug ? "AND slug = ?" : ""}
      ORDER BY sort_order ASC, id ASC`,
@@ -189,25 +190,41 @@ router.post(
   requireAuth,
   workUpload.fields([
     { name: "cover", maxCount: 1 },
+    { name: "video", maxCount: 1 },
     { name: "media", maxCount: 12 },
   ]),
   asyncHandler(async (req, res) => {
     const files = [
       ...(req.files?.cover || []),
+      ...(req.files?.video || []),
       ...(req.files?.media || []),
     ];
 
     try {
       const data = parse(workCreateSchema, req.body);
-      const coverFile = req.files?.cover?.[0] || req.files?.media?.[0];
+      const videoFile = req.files?.video?.[0];
+      const coverFile =
+        req.files?.cover?.[0] ||
+        (req.files?.media || []).find((file) => file.mimetype.startsWith("image/"));
 
       if (!coverFile) {
         throw new HttpError(400, "COVER_REQUIRED", "请上传作品封面图");
       }
 
-      const mediaFiles =
-        req.files?.media?.length > 0 ? req.files.media : [coverFile];
-      const coverDimensions = dimensions(coverFile);
+      if (!coverFile.mimetype.startsWith("image/")) {
+        throw new HttpError(400, "INVALID_COVER", "作品封面必须是图片");
+      }
+
+      if (data.type === "video" && !videoFile) {
+        throw new HttpError(400, "VIDEO_REQUIRED", "影像作品需要上传视频文件");
+      }
+
+      const workType = videoFile ? "video" : data.type;
+      const mediaFiles = [];
+      if (videoFile) mediaFiles.push(videoFile);
+      for (const file of req.files?.media || []) mediaFiles.push(file);
+      if (mediaFiles.length === 0) mediaFiles.push(coverFile);
+
       const coverUrl = `/uploads/works/${coverFile.filename}`;
       const slug = await uniqueSlug(
         data.slug || slugify(data.titleEn || data.title)
@@ -243,18 +260,19 @@ router.post(
         const [result] = await connection.execute(
           `INSERT INTO works (
              slug, title, title_en, work_year, work_type, cover_url, cover_alt,
-             aspect, summary, credits, featured, sort_order, status, uploaded_by
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`,
+             aspect, summary, prompt, credits, featured, sort_order, status, uploaded_by
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`,
           [
             slug,
             data.title,
             data.titleEn || null,
             data.year,
-            data.type,
+            workType,
             coverUrl,
             data.coverAlt || data.title,
             data.aspect,
             data.summary,
+            data.prompt || null,
             data.credits || null,
             featured ? 1 : 0,
             nextOrder,
@@ -266,14 +284,17 @@ router.post(
 
         for (let index = 0; index < mediaFiles.length; index += 1) {
           const file = mediaFiles[index];
-          const size = dimensions(file);
+          const isVideo = file.mimetype.startsWith("video/");
+          const size = isVideo ? { width: null, height: null } : dimensions(file);
           await connection.execute(
             `INSERT INTO work_media (
                work_id, kind, src, poster, alt, width, height, caption, sort_order
-             ) VALUES (?, 'image', ?, NULL, ?, ?, ?, ?, ?)`,
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               workId,
+              isVideo ? "video" : "image",
               `/uploads/works/${file.filename}`,
+              isVideo ? coverUrl : null,
               data.coverAlt || data.title,
               size.width,
               size.height,
@@ -327,7 +348,7 @@ router.delete(
   requireAuth,
   asyncHandler(async (req, res) => {
     const rows = await query(
-      "SELECT id, slug, uploaded_by FROM works WHERE slug = ? LIMIT 1",
+      "SELECT id, slug, uploaded_by, cover_url FROM works WHERE slug = ? LIMIT 1",
       [req.params.slug]
     );
     const work = rows[0];
@@ -338,15 +359,19 @@ router.delete(
     }
 
     const media = await query(
-      "SELECT src FROM work_media WHERE work_id = ?",
+      "SELECT src, poster FROM work_media WHERE work_id = ?",
       [work.id]
     );
 
     await query("DELETE FROM works WHERE id = ?", [work.id]);
 
-    for (const item of media) {
-      if (!item.src || !item.src.startsWith("/uploads/works/")) continue;
-      const filename = path.basename(item.src);
+    const localFiles = new Set(
+      [work.cover_url, ...media.flatMap((item) => [item.src, item.poster])]
+        .filter((value) => value?.startsWith("/uploads/works/"))
+        .map((value) => path.basename(value))
+    );
+
+    for (const filename of localFiles) {
       fs.promises.unlink(path.join(uploadsDir, "works", filename)).catch(() => {});
     }
 
