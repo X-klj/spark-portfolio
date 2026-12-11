@@ -1,0 +1,178 @@
+# 星火 SPARK Backend
+
+使用 **Express + mysql2 + JavaScript** 实现的作品集后端。
+
+当前已实现：
+
+- 邮箱 + 密码注册
+- 邮箱验证
+- 登录 / 登出
+- 基于数据库 session 的登录态
+- HttpOnly Cookie
+- 当前用户查询
+- 注册 / 登录 / 发信限流
+- 请求参数校验
+- CORS、Origin 校验、Helmet 安全头
+- 开发阶段在控制台打印邮箱验证链接
+
+## 运行
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+生产模式：
+
+```bash
+npm start
+```
+
+默认地址：
+
+```text
+http://localhost:4000
+```
+
+健康检查：
+
+```text
+GET http://localhost:4000/api/health
+```
+
+## 数据库迁移
+
+执行：
+
+```bash
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/001_auth.sql
+```
+
+会新增：
+
+- `users`
+- `sessions`
+- `email_verification_tokens`
+
+## 环境变量
+
+参考 `.env.example`：
+
+```env
+NODE_ENV=development
+PORT=4000
+APP_ORIGIN=http://localhost:3200,http://127.0.0.1:3200
+PUBLIC_API_URL=http://localhost:4000
+
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=root
+MYSQL_DATABASE=spark_portfolio
+
+SESSION_COOKIE_NAME=spark_session
+SESSION_TTL_DAYS=30
+VERIFICATION_TTL_HOURS=24
+BCRYPT_ROUNDS=12
+```
+
+`.env` 已被 `.gitignore` 忽略。
+
+## 接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/health` | 健康检查 |
+| `POST` | `/api/auth/register` | 注册并发送验证邮件 |
+| `GET` | `/api/auth/verify-email?token=...` | 验证邮箱 |
+| `POST` | `/api/auth/resend-verification` | 重新发送验证邮件 |
+| `POST` | `/api/auth/login` | 登录并设置 Cookie |
+| `POST` | `/api/auth/logout` | 登出并撤销 session |
+| `GET` | `/api/auth/me` | 获取当前用户 |
+
+### 注册
+
+```bash
+curl -X POST http://localhost:4000/api/auth/register \
+  -H "Origin: http://localhost:3200" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"TestPass123!","name":"Your Name"}'
+```
+
+开发阶段不会真的发邮件，验证链接会打印在后端终端：
+
+```text
+[email] 星火 SPARK — 邮箱验证
+Link: http://localhost:4000/api/auth/verify-email?token=...
+```
+
+### 验证邮箱
+
+```bash
+curl "http://localhost:4000/api/auth/verify-email?token=..."
+```
+
+### 登录
+
+```bash
+curl -c cookies.txt -X POST http://localhost:4000/api/auth/login \
+  -H "Origin: http://localhost:3200" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"TestPass123!"}'
+```
+
+### 当前用户
+
+```bash
+curl -b cookies.txt http://localhost:4000/api/auth/me
+```
+
+### 登出
+
+```bash
+curl -b cookies.txt -X POST http://localhost:4000/api/auth/logout \
+  -H "Origin: http://localhost:3200"
+```
+
+## 前端调用注意
+
+前端使用 `fetch` 时必须带 Cookie：
+
+```js
+await fetch("http://localhost:4000/api/auth/login", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password }),
+});
+```
+
+所有 `POST` 请求必须带合法 `Origin`，否则会被 CSRF 来源校验拒绝。
+
+## 安全设计
+
+- 密码使用 bcrypt（cost 12）哈希。
+- session token 只存 SHA-256 哈希，不存明文。
+- 验证 token 只存 SHA-256 哈希，不存明文。
+- 登录态使用 `HttpOnly` Cookie，不进入 localStorage。
+- 生产环境使用 `Secure` + `SameSite=None` Cookie。
+- 注册、登录、重发验证邮件均有独立限流。
+- 统一错误结构：
+
+```json
+{
+  "error": {
+    "code": "EMAIL_NOT_VERIFIED",
+    "message": "请先完成邮箱验证"
+  }
+}
+```
+
+## 当前限制
+
+- 邮箱验证链接目前输出到控制台，尚未接入 SMTP 服务商。
+- 尚未实现忘记密码 / 重置密码。
+- 尚未实现前端登录、注册、验证页面。
+- `allowPublicKeyRetrieval` 为本地 MySQL 开发连接设置，生产环境建议使用 TLS 或受信任 RSA 公钥。

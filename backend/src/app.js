@@ -1,0 +1,90 @@
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { rateLimit } from "express-rate-limit";
+import { config } from "./config.js";
+import { query } from "./db.js";
+import { asyncHandler } from "./lib/async-handler.js";
+import { HttpError } from "./lib/errors.js";
+import { originGuard } from "./middleware/origin.js";
+import authRoutes from "./routes/auth.js";
+
+export const app = express();
+
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || config.allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new HttpError(403, "CORS_ORIGIN", "请求来源不被允许"));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"],
+    maxAge: 86400,
+  })
+);
+
+app.use(express.json({ limit: "100kb" }));
+app.use(cookieParser());
+app.use(originGuard);
+
+app.use(
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit: 120,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } },
+  })
+);
+
+app.get(
+  "/api/health",
+  asyncHandler(async (req, res) => {
+    await query("SELECT 1");
+    res.json({ ok: true, service: "spark-backend", time: new Date().toISOString() });
+  })
+);
+
+app.use("/api/auth", authRoutes);
+
+app.use((req, res, next) => {
+  next(new HttpError(404, "NOT_FOUND", "接口不存在"));
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error instanceof HttpError) {
+    return res.status(error.status).json({
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.details ? { details: error.details } : {}),
+      },
+    });
+  }
+
+  if (error?.type === "entity.parse.failed") {
+    return res.status(400).json({
+      error: { code: "INVALID_JSON", message: "请求体不是有效 JSON" },
+    });
+  }
+
+  console.error("[error]", req.method, req.originalUrl, error);
+  return res.status(500).json({
+    error: { code: "INTERNAL_ERROR", message: "服务器内部错误" },
+  });
+});
