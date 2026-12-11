@@ -59,6 +59,12 @@ export function SiteHeader() {
             <span className="nav-link__cn">联系</span>
             <span className="nav-link__en">Contact</span>
           </Link>
+          {user ? (
+            <Link className="nav-link nav-link--auth" href="/upload">
+              <span className="nav-link__cn">上传</span>
+              <span className="nav-link__en">Upload</span>
+            </Link>
+          ) : null}
           <Link
             className="nav-link nav-link--auth"
             href={authHref}

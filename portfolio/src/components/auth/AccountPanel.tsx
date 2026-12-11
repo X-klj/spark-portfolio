@@ -270,6 +270,7 @@ export function AccountPanel() {
       </dl>
 
       <div className="account-actions">
+        <Link className="auth-link" href="/upload">上传作品</Link>
         <button type="button" onClick={handleLogout} disabled={busy}>
           {busy ? "处理中…" : "退出登录"}
         </button>

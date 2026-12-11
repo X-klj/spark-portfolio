@@ -121,6 +121,12 @@ export function MobileMenu({
               <span className="menu-link__cn">联系</span>
               <span className="menu-link__en">Contact</span>
             </Link>
+            {user ? (
+              <Link className="menu-link menu-link--auth" href="/upload" onClick={closeMenu}>
+                <span className="menu-link__cn">上传作品</span>
+                <span className="menu-link__en">Upload</span>
+              </Link>
+            ) : null}
             <Link
               className="menu-link menu-link--auth"
               href={authHref}

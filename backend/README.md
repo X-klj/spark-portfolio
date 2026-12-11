@@ -66,6 +66,7 @@ GET http://localhost:4000/api/health
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/001_auth.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/002_login_codes.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/003_user_avatars.sql
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/004_work_owners.sql
 ```
 
 会新增：
@@ -227,6 +228,7 @@ npm start
 | `GET` | `/api/works` | 获取全部已发布作品 |
 | `GET` | `/api/works/:slug` | 获取单件作品详情 |
 | `POST` | `/api/works` | 上传作品，必须登录 |
+| `DELETE` | `/api/works/:slug` | 删除自己上传的作品 |
 
 `POST /api/works` 使用 `multipart/form-data`：
 
@@ -254,6 +256,8 @@ curl -X POST http://localhost:4000/api/works \
 ```
 
 上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。
+
+`works.uploaded_by` 记录上传者。`DELETE /api/works/:slug` 只允许上传者本人调用；其他登录用户返回 `403`，未登录返回 `401`。
 
 前端作品页已经从静态 `works.ts` 切换为读取该 API；后端不可用时会回退到内置静态作品。
 

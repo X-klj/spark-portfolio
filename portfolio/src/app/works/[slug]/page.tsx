@@ -7,6 +7,7 @@ import { pad, TYPE_CN, TYPE_EN } from "@/lib/format";
 import { baseUrl } from "@/lib/site";
 import { Icon } from "@/components/ui/Icon";
 import { WorkMedia } from "@/components/media/WorkMedia";
+import { WorkDetailActions } from "@/components/works/WorkDetailActions";
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -94,6 +95,8 @@ export default async function WorkPage({ params }: WorkPageProps) {
             Work {pad(index + 1)} / {pad(works.length)}
           </span>
         </div>
+
+        <WorkDetailActions slug={work.slug} uploadedBy={work.uploadedBy} />
 
         <header className="detail__head">
           <p className="eyebrow detail__eyebrow">

@@ -6,7 +6,7 @@ import { config } from "../config.js";
 import { query, withTransaction } from "../db.js";
 import { asyncHandler } from "../lib/async-handler.js";
 import { HttpError } from "../lib/errors.js";
-import { workUpload } from "../lib/upload.js";
+import { uploadsDir, workUpload } from "../lib/upload.js";
 import { parse, workCreateSchema } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 
@@ -34,6 +34,7 @@ function serializeWork(row, media, paragraphs, tags, tools) {
     tools,
     tags,
     credits: row.credits ?? undefined,
+    uploadedBy: row.uploaded_by ?? null,
     featured: Boolean(row.featured),
     order: row.sort_order,
     media: media.map((item) => ({
@@ -51,7 +52,7 @@ function serializeWork(row, media, paragraphs, tags, tools) {
 export async function loadWorks(whereSlug) {
   const rows = await query(
     `SELECT id, slug, title, title_en, work_year, work_type, cover_url, cover_alt,
-            aspect, summary, credits, featured, sort_order
+            aspect, summary, credits, featured, sort_order, uploaded_by
      FROM works
      WHERE status = 'published' ${whereSlug ? "AND slug = ?" : ""}
      ORDER BY sort_order ASC, id ASC`,
@@ -242,8 +243,8 @@ router.post(
         const [result] = await connection.execute(
           `INSERT INTO works (
              slug, title, title_en, work_year, work_type, cover_url, cover_alt,
-             aspect, summary, credits, featured, sort_order, status
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')`,
+             aspect, summary, credits, featured, sort_order, status, uploaded_by
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`,
           [
             slug,
             data.title,
@@ -257,6 +258,7 @@ router.post(
             data.credits || null,
             featured ? 1 : 0,
             nextOrder,
+            req.auth.user.id,
           ]
         );
 
@@ -317,6 +319,38 @@ router.post(
       cleanupFiles(files);
       throw error;
     }
+  })
+);
+
+router.delete(
+  "/:slug",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const rows = await query(
+      "SELECT id, slug, uploaded_by FROM works WHERE slug = ? LIMIT 1",
+      [req.params.slug]
+    );
+    const work = rows[0];
+
+    if (!work) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+    if (!work.uploaded_by || work.uploaded_by !== req.auth.user.id) {
+      throw new HttpError(403, "FORBIDDEN", "只能删除自己上传的作品");
+    }
+
+    const media = await query(
+      "SELECT src FROM work_media WHERE work_id = ?",
+      [work.id]
+    );
+
+    await query("DELETE FROM works WHERE id = ?", [work.id]);
+
+    for (const item of media) {
+      if (!item.src || !item.src.startsWith("/uploads/works/")) continue;
+      const filename = path.basename(item.src);
+      fs.promises.unlink(path.join(uploadsDir, "works", filename)).catch(() => {});
+    }
+
+    res.status(204).send();
   })
 );
 

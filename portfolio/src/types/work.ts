@@ -26,5 +26,6 @@ export interface Work {
   credits?: string;
   featured: boolean;
   order: number;
+  uploadedBy?: number | null;
   media: MediaItem[];
 }
