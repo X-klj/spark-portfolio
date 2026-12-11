@@ -122,6 +122,7 @@ OTP_MAX_ATTEMPTS=5
 | `POST` | `/api/auth/login` | 密码登录并设置 Cookie |
 | `POST` | `/api/auth/request-code` | 发送登录验证码 |
 | `POST` | `/api/auth/login-code` | 使用邮箱验证码登录 |
+| `PATCH` | `/api/auth/profile` | 修改显示名称 |
 | `POST` | `/api/auth/avatar` | 上传或更换用户头像 |
 | `DELETE` | `/api/auth/avatar` | 移除用户头像 |
 | `POST` | `/api/auth/logout` | 登出并撤销 session |

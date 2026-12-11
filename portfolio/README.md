@@ -38,7 +38,7 @@ npm run typecheck
 | `/contact` | 联系页、项目询问表单、直接邮件入口 |
 | `/login` | 邮箱验证码 / 密码登录 |
 | `/register` | 邮箱注册与验证邮件 |
-| `/account` | 当前账户、头像上传与退出登录 |
+| `/account` | 当前账户、名称与头像设置、退出登录 |
 | `/verify-email` | 邮箱验证结果页 |
 | 404 | 未匹配路径 |
 

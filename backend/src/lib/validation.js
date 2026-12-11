@@ -49,3 +49,7 @@ export const loginCodeSchema = z.object({
   email: emailSchema,
   code: z.string().trim().regex(/^\d{6}$/, "请输入 6 位验证码"),
 });
+
+export const profileSchema = z.object({
+  name: z.string().trim().max(80, "称呼不能超过 80 个字符"),
+});

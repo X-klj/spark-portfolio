@@ -39,7 +39,7 @@ app.use(
       return callback(new HttpError(403, "CORS_ORIGIN", "请求来源不被允许"));
     },
     credentials: true,
-    methods: ["GET", "POST", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type"],
     maxAge: 86400,
   })

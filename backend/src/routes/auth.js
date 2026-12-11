@@ -10,7 +10,7 @@ import { sendLoginCodeEmail, sendVerificationEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { avatarUpload, uploadsDir } from "../lib/upload.js";
-import { loginCodeSchema, loginSchema, parse, registerSchema, requestCodeSchema, resendSchema } from "../lib/validation.js";
+import { loginCodeSchema, loginSchema, parse, profileSchema, registerSchema, requestCodeSchema, resendSchema } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -69,6 +69,14 @@ const avatarLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: { code: "RATE_LIMITED", message: "头像操作过于频繁，请稍后再试" } },
+});
+
+const profileLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "资料修改过于频繁，请稍后再试" } },
 });
 
 function publicUser(user) {
@@ -439,6 +447,24 @@ async function findUserById(id) {
   );
   return rows[0];
 }
+
+router.patch(
+  "/profile",
+  requireAuth,
+  profileLimiter,
+  asyncHandler(async (req, res) => {
+    const data = parse(profileSchema, req.body);
+    const name = data.name ? data.name : null;
+
+    await query("UPDATE users SET name = ? WHERE id = ?", [
+      name,
+      req.auth.user.id,
+    ]);
+
+    const user = await findUserById(req.auth.user.id);
+    res.json({ user: publicUser(user) });
+  })
+);
 
 router.post(
   "/avatar",

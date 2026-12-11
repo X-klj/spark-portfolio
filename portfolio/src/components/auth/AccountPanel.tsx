@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { authAssetUrl, authErrorMessage, authFetch } from "@/lib/auth-api";
 import { useAuth } from "./AuthProvider";
 
@@ -14,10 +14,36 @@ export function AccountPanel() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarStatus, setAvatarStatus] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [nameValue, setNameValue] = useState("");
+  const [nameBusy, setNameBusy] = useState(false);
+  const [nameStatus, setNameStatus] = useState("");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
+
+  useEffect(() => {
+    if (user) setNameValue(user.name ?? "");
+  }, [user?.id, user?.name]);
+
+  async function handleNameSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNameBusy(true);
+    setNameStatus("正在保存…");
+
+    try {
+      await authFetch("/api/auth/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ name: nameValue.trim() }),
+      });
+      await refresh();
+      setNameStatus("名称已更新");
+    } catch (error) {
+      setNameStatus(authErrorMessage(error));
+    } finally {
+      setNameBusy(false);
+    }
+  }
 
   async function handleLogout() {
     setBusy(true);
@@ -105,6 +131,27 @@ export function AccountPanel() {
       <p className="auth-panel__label mono-label">Account / 账户</p>
       <h2 className="auth-panel__title">你的账户</h2>
       <p className="auth-panel__copy">你好，{user.name || user.email}。</p>
+
+      <form className="account-name-form" onSubmit={handleNameSubmit}>
+        <label className="auth-field">
+          <span>显示名称</span>
+          <input
+            name="name"
+            type="text"
+            autoComplete="name"
+            placeholder="怎么称呼你"
+            maxLength={80}
+            value={nameValue}
+            onChange={(event) => setNameValue(event.target.value)}
+          />
+        </label>
+        <button className="auth-submit auth-submit--compact" type="submit" disabled={nameBusy}>
+          <span>{nameBusy ? "保存中…" : "保存名称"}</span>
+        </button>
+        <p className="auth-status" role="status" aria-live="polite">
+          {nameStatus}
+        </p>
+      </form>
 
       <div className="account-avatar">
         <div className="account-avatar__frame">

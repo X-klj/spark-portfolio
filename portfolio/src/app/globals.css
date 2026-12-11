@@ -1809,3 +1809,27 @@ input, select, textarea { font: inherit; }
   .account-avatar { align-items: flex-start; }
   .account-avatar__frame { width: 72px; height: 72px; }
 }
+
+.account-name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: end;
+  margin-top: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.account-name-form .auth-status { grid-column: 1 / -1; }
+.auth-submit--compact {
+  width: auto;
+  min-height: 46px;
+  padding: 0 18px;
+  justify-content: center;
+  gap: 0;
+}
+.account-name-form .auth-submit--compact { align-self: end; }
+
+@media (max-width: 640px) {
+  .account-name-form { grid-template-columns: 1fr; }
+  .account-name-form .auth-submit--compact { width: 100%; }
+}
