@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { site } from "@/data/site";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { MobileMenu } from "./MobileMenu";
 
 export function SiteHeader() {
@@ -18,9 +19,12 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const { user } = useAuth();
   const worksActive = pathname === "/works" || pathname.startsWith("/works/");
   const aboutActive = pathname === "/about";
   const contactActive = pathname === "/contact";
+  const accountActive = pathname === "/account";
+  const authHref = user ? "/account" : "/login";
 
   return (
     <header className={cn("site-header", scrolled && "is-scrolled")} id="siteHeader">
@@ -55,10 +59,14 @@ export function SiteHeader() {
             <span className="nav-link__cn">联系</span>
             <span className="nav-link__en">Contact</span>
           </Link>
-          <a className="nav-link nav-link--auth" href={`${site.authUrl}/login`}>
-            <span className="nav-link__cn">登录</span>
-            <span className="nav-link__en">Login</span>
-          </a>
+          <Link
+            className="nav-link nav-link--auth"
+            href={authHref}
+            aria-current={accountActive ? "page" : undefined}
+          >
+            <span className="nav-link__cn">{user ? "账户" : "登录"}</span>
+            <span className="nav-link__en">{user ? "Account" : "Login"}</span>
+          </Link>
         </nav>
 
         <MobileMenu worksActive={worksActive} aboutActive={aboutActive} />

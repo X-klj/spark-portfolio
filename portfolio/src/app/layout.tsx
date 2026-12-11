@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ParticleField } from "@/components/effects/ParticleField";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { baseUrl, siteDescription } from "@/lib/site";
 import { site } from "@/data/site";
 
@@ -50,19 +51,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">
       <body>
-        <ParticleField
-          className="site-particles"
-          densityScale={0.75}
-          interactive={false}
-        />
-        <a className="skip-link" href="#main">
-          跳到主要内容
-        </a>
-        <SiteHeader />
-        <main id="main" tabIndex={-1}>
-          {children}
-        </main>
-        <SiteFooter />
+        <AuthProvider>
+          <ParticleField
+            className="site-particles"
+            densityScale={0.75}
+            interactive={false}
+          />
+          <a className="skip-link" href="#main">
+            跳到主要内容
+          </a>
+          <SiteHeader />
+          <main id="main" tabIndex={-1}>
+            {children}
+          </main>
+          <SiteFooter />
+        </AuthProvider>
       </body>
     </html>
   );

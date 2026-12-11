@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/data/site";
 import { BackToTop } from "./BackToTop";
+import { AuthFooterLink } from "@/components/auth/AuthFooterLink";
 
 export function SiteFooter() {
   return (
@@ -15,7 +16,7 @@ export function SiteFooter() {
             <Link href="/works">作品集</Link>
             <Link href="/about">关于</Link>
             <Link href="/contact">联系</Link>
-            <a href={`${site.authUrl}/login`}>登录</a>
+            <AuthFooterLink />
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <span className="footer__social">Instagram</span>
             <span className="footer__social">Vimeo</span>

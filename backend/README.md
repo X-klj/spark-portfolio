@@ -43,9 +43,9 @@ http://localhost:4000
 GET http://localhost:4000/api/health
 ```
 
-## 内置认证页面
+## 内置认证页面（备用）
 
-登录、注册和账户界面由后端直接提供，使用原生 HTML / CSS / JavaScript：
+后端保留一套原生 HTML / CSS / JavaScript 认证页面，便于 API 调试或静态部署回退：
 
 | 页面 | 地址 |
 |---|---|
@@ -53,6 +53,8 @@ GET http://localhost:4000/api/health
 | 注册 | `http://localhost:4000/register` |
 | 账户 | `http://localhost:4000/account` |
 | 邮箱验证 | `http://localhost:4000/verify-email?token=...` |
+
+前端项目已提供 `/login`、`/register`、`/account`、`/verify-email` 页面；邮件中的验证链接默认指向前端 `APP_ORIGIN`。
 
 页面与 API 同源，登录 Cookie 会自动携带。页面包含星火粒子背景，视觉与作品集保持一致。
 
@@ -134,7 +136,7 @@ curl -X POST http://localhost:4000/api/auth/register \
 
 ```text
 [email] 星火 SPARK — 邮箱验证
-Link: http://localhost:4000/verify-email?token=...
+Link: http://localhost:3200/verify-email?token=...
 ```
 
 ### 验证邮箱
@@ -251,5 +253,5 @@ await fetch("http://localhost:4000/api/auth/login", {
 
 - QQ SMTP 需要你填写邮箱授权码；未配置时会回退到控制台验证码。
 - 尚未实现忘记密码 / 重置密码。
-- 认证页面由后端原生页面提供；前端导航已加入登录入口。
+- 前端已接入登录、注册、账户和邮箱验证页面；后端保留同源认证页面作为备用。
 - `allowPublicKeyRetrieval` 为本地 MySQL 开发连接设置，生产环境建议使用 TLS 或受信任 RSA 公钥。

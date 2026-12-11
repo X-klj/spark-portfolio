@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/data/site";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export function MobileMenu({
   worksActive,
@@ -13,7 +14,10 @@ export function MobileMenu({
   aboutActive: boolean;
 }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const contactActive = pathname === "/contact";
+  const accountActive = pathname === "/account";
+  const authHref = user ? "/account" : "/login";
   const dialogRef = useRef<HTMLDialogElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -117,14 +121,15 @@ export function MobileMenu({
               <span className="menu-link__cn">联系</span>
               <span className="menu-link__en">Contact</span>
             </Link>
-            <a
+            <Link
               className="menu-link menu-link--auth"
-              href={`${site.authUrl}/login`}
+              href={authHref}
+              aria-current={accountActive ? "page" : undefined}
               onClick={closeMenu}
             >
-              <span className="menu-link__cn">登录</span>
-              <span className="menu-link__en">Login</span>
-            </a>
+              <span className="menu-link__cn">{user ? "账户" : "登录"}</span>
+              <span className="menu-link__en">{user ? "Account" : "Login"}</span>
+            </Link>
           </nav>
           <div className="menu-dialog__foot">
             <span className="mono-label">Email</span>

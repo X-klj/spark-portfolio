@@ -36,6 +36,10 @@ npm run typecheck
 | `/works/[slug]` | 作品详情、媒体序列、上一件 / 下一件、委托入口 |
 | `/about` | 创作方法、工具、联系 |
 | `/contact` | 联系页、项目询问表单、直接邮件入口 |
+| `/login` | 邮箱验证码 / 密码登录 |
+| `/register` | 邮箱注册与验证邮件 |
+| `/account` | 当前账户与退出登录 |
+| `/verify-email` | 邮箱验证结果页 |
 | 404 | 未匹配路径 |
 
 筛选状态保存在 URL 中，刷新或分享后可回到同一视图。联系页表单不接后端，提交后会生成 `mailto:` 邮件草稿，不会上传表单内容。
@@ -92,18 +96,18 @@ NEXT_PUBLIC_SITE_URL=https://your-domain.com
 
 用于 canonical、sitemap、robots 与 JSON-LD 的绝对地址。未设置时使用占位域名 `https://spark.example`。
 
-登录入口指向独立后端。前端通过以下环境变量配置后端地址：
+登录、注册、账户与邮箱验证页面已接入独立后端。前端通过以下环境变量配置后端 API 地址：
 
 ```bash
-NEXT_PUBLIC_AUTH_URL=http://localhost:4000
+NEXT_PUBLIC_AUTH_API_URL=http://localhost:4000
 ```
 
-默认值为 `http://localhost:4000`，对应后端的 `/login`、`/register` 和 `/account` 页面。
+默认值为 `http://localhost:4000`。建议用 `http://localhost:3200` 访问前端，以保证跨端口 Cookie 正常发送。
 
 ## 已知边界
 
 - 站点身份、邮箱与社交入口为占位内容，未提供真实姓名或客户信息。
 - 作品与影像为自制抽象占位素材，不包含真实项目媒体。
-- 未接入 CMS、登录、支付、评论、搜索或分析埋点。
+- 未接入 CMS、支付、评论、搜索或分析埋点。
 - 未配置 ESLint；构建会执行 TypeScript 类型检查。
 - 不包含部署操作；需要在实际托管环境中执行。

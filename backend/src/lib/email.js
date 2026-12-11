@@ -42,7 +42,7 @@ async function sendMail({ to, subject, text, html }) {
 }
 
 export async function sendVerificationEmail({ to, token, name }) {
-  const url = new URL("/verify-email", config.PUBLIC_API_URL);
+  const url = new URL("/verify-email", config.frontendUrl);
   url.searchParams.set("token", token);
   const link = url.toString();
   const subject = "星火 SPARK — 邮箱验证";
