@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { authErrorMessage } from "@/lib/auth-api";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { authAssetUrl, authErrorMessage, authFetch } from "@/lib/auth-api";
 import { useAuth } from "./AuthProvider";
 
 export function AccountPanel() {
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, refresh } = useAuth();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarStatus, setAvatarStatus] = useState("");
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -28,6 +31,61 @@ export function AccountPanel() {
     }
   }
 
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setAvatarStatus("头像只支持 JPG、PNG 或 WebP");
+      input.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarStatus("头像不能超过 2MB");
+      input.value = "";
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setAvatarPreview(preview);
+    setAvatarBusy(true);
+    setAvatarStatus("正在上传头像…");
+
+    try {
+      const formData = new FormData();
+      formData.append("avatar", file);
+      await authFetch("/api/auth/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      await refresh();
+      setAvatarStatus("头像已更新");
+    } catch (error) {
+      setAvatarStatus(authErrorMessage(error));
+    } finally {
+      URL.revokeObjectURL(preview);
+      setAvatarPreview(null);
+      setAvatarBusy(false);
+      input.value = "";
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    setAvatarBusy(true);
+    setAvatarStatus("正在移除头像…");
+    try {
+      await authFetch("/api/auth/avatar", { method: "DELETE" });
+      await refresh();
+      setAvatarStatus("头像已移除");
+    } catch (error) {
+      setAvatarStatus(authErrorMessage(error));
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   if (loading || !user) {
     return (
       <>
@@ -39,11 +97,46 @@ export function AccountPanel() {
     );
   }
 
+  const avatarSrc = avatarPreview || authAssetUrl(user.avatarUrl);
+  const fallback = (user.name || user.email).trim().charAt(0).toUpperCase();
+
   return (
     <>
       <p className="auth-panel__label mono-label">Account / 账户</p>
       <h2 className="auth-panel__title">你的账户</h2>
       <p className="auth-panel__copy">你好，{user.name || user.email}。</p>
+
+      <div className="account-avatar">
+        <div className="account-avatar__frame">
+          {avatarSrc ? (
+            <img src={avatarSrc} alt="用户头像" />
+          ) : (
+            <span aria-hidden="true">{fallback || "星"}</span>
+          )}
+        </div>
+        <div className="account-avatar__controls">
+          <p className="mono-label">Avatar / 头像</p>
+          <div className="account-avatar__actions">
+            <label className="avatar-upload">
+              {avatarBusy ? "上传中…" : "更换头像"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+                disabled={avatarBusy}
+              />
+            </label>
+            {user.avatarUrl ? (
+              <button type="button" onClick={handleRemoveAvatar} disabled={avatarBusy}>
+                移除头像
+              </button>
+            ) : null}
+          </div>
+          <p className="avatar-status" role="status" aria-live="polite">
+            {avatarStatus}
+          </p>
+        </div>
+      </div>
 
       <dl className="account-card">
         <div className="account-row">

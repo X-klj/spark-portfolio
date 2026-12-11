@@ -10,6 +10,7 @@ import { query } from "./db.js";
 import { asyncHandler } from "./lib/async-handler.js";
 import { HttpError } from "./lib/errors.js";
 import { originGuard } from "./middleware/origin.js";
+import { uploadsDir } from "./lib/upload.js";
 import authRoutes from "./routes/auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,7 +39,7 @@ app.use(
       return callback(new HttpError(403, "CORS_ORIGIN", "请求来源不被允许"));
     },
     credentials: true,
-    methods: ["GET", "POST", "OPTIONS"],
+    methods: ["GET", "POST", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type"],
     maxAge: 86400,
   })
@@ -47,6 +48,13 @@ app.use(
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 app.use(originGuard);
+
+app.use(
+  "/uploads",
+  express.static(uploadsDir, {
+    maxAge: config.isProduction ? "7d" : 0,
+  })
+);
 
 app.use(
   rateLimit({
@@ -117,6 +125,18 @@ app.use((error, req, res, next) => {
   if (error?.type === "entity.parse.failed") {
     return res.status(400).json({
       error: { code: "INVALID_JSON", message: "请求体不是有效 JSON" },
+    });
+  }
+
+  if (error?.name === "MulterError") {
+    return res.status(400).json({
+      error: {
+        code: error.code || "UPLOAD_ERROR",
+        message:
+          error.code === "LIMIT_FILE_SIZE"
+            ? "头像不能超过 2MB"
+            : "头像上传失败",
+      },
     });
   }
 

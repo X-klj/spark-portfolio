@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   name VARCHAR(80) NULL,
+  avatar_url VARCHAR(255) NULL,
   role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
   email_verified_at DATETIME(3) NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

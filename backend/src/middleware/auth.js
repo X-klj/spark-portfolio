@@ -27,7 +27,8 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
        u.email,
        u.name,
        u.role,
-       u.email_verified_at
+       u.email_verified_at,
+       u.avatar_url
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?
@@ -51,6 +52,7 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
       name: row.name,
       role: row.role,
       emailVerifiedAt: row.email_verified_at,
+      avatarUrl: row.avatar_url,
     },
     ipHash: hashIp(req.ip),
   };

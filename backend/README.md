@@ -65,6 +65,7 @@ GET http://localhost:4000/api/health
 ```bash
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/001_auth.sql
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/002_login_codes.sql
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/003_user_avatars.sql
 ```
 
 会新增：
@@ -73,6 +74,7 @@ docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/0
 - `sessions`
 - `email_verification_tokens`
 - `email_login_codes`
+- `users.avatar_url` 用户头像路径
 
 ## 环境变量
 
@@ -120,6 +122,8 @@ OTP_MAX_ATTEMPTS=5
 | `POST` | `/api/auth/login` | 密码登录并设置 Cookie |
 | `POST` | `/api/auth/request-code` | 发送登录验证码 |
 | `POST` | `/api/auth/login-code` | 使用邮箱验证码登录 |
+| `POST` | `/api/auth/avatar` | 上传或更换用户头像 |
+| `DELETE` | `/api/auth/avatar` | 移除用户头像 |
 | `POST` | `/api/auth/logout` | 登出并撤销 session |
 | `GET` | `/api/auth/me` | 获取当前用户 |
 
@@ -214,6 +218,19 @@ npm start
 - 最多尝试 5 次
 - 同一时间只保留最新验证码
 - 请求和登录均有独立限流
+
+## 用户头像
+
+登录用户可以在账户页上传头像：
+
+- 支持 JPG、PNG、WebP
+- 单文件最大 2MB
+- 文件保存在 `backend/uploads/avatars/`
+- 头像 URL 写入 `users.avatar_url`
+- 旧头像文件会在更换或移除时清理
+- 静态访问路径：`/uploads/avatars/...`
+
+`uploads/` 已被 `.gitignore` 忽略，不会进入 Git。
 
 ## 前端调用注意
 

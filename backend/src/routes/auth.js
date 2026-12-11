@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { config } from "../config.js";
@@ -7,6 +9,7 @@ import { hashCode, hashIp, randomSixDigitCode, randomToken, safeEqualHex, sha256
 import { sendLoginCodeEmail, sendVerificationEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
+import { avatarUpload, uploadsDir } from "../lib/upload.js";
 import { loginCodeSchema, loginSchema, parse, registerSchema, requestCodeSchema, resendSchema } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 
@@ -60,6 +63,14 @@ const codeLoginLimiter = rateLimit({
   message: { error: { code: "RATE_LIMITED", message: "验证码登录尝试过于频繁，请稍后再试" } },
 });
 
+const avatarLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "头像操作过于频繁，请稍后再试" } },
+});
+
 function publicUser(user) {
   return {
     id: user.id,
@@ -67,6 +78,7 @@ function publicUser(user) {
     name: user.name,
     role: user.role,
     emailVerifiedAt: user.email_verified_at,
+    avatarUrl: user.avatar_url ?? null,
   };
 }
 
@@ -251,7 +263,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = parse(loginSchema, req.body);
     const rows = await query(
-      `SELECT id, email, password_hash, name, role, email_verified_at
+      `SELECT id, email, password_hash, name, role, email_verified_at, avatar_url
        FROM users
        WHERE email = ?
        LIMIT 1`,
@@ -343,7 +355,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = parse(loginCodeSchema, req.body);
     const rows = await query(
-      `SELECT id, email, password_hash, name, role, email_verified_at
+      `SELECT id, email, password_hash, name, role, email_verified_at, avatar_url
        FROM users
        WHERE email = ?
        LIMIT 1`,
@@ -405,12 +417,80 @@ router.post(
     });
 
     const refreshed = await query(
-      "SELECT id, email, name, role, email_verified_at FROM users WHERE id = ? LIMIT 1",
+      "SELECT id, email, name, role, email_verified_at, avatar_url FROM users WHERE id = ? LIMIT 1",
       [user.id]
     );
     const sessionToken = await createSession(refreshed[0], req);
     res.cookie(config.cookie.name, sessionToken, config.cookie);
     res.json({ user: publicUser(refreshed[0]) });
+  })
+);
+
+function removeLocalAvatar(avatarUrl) {
+  if (!avatarUrl || !avatarUrl.startsWith("/uploads/avatars/")) return;
+  const filename = path.basename(avatarUrl);
+  fs.promises.unlink(path.join(uploadsDir, "avatars", filename)).catch(() => {});
+}
+
+async function findUserById(id) {
+  const rows = await query(
+    "SELECT id, email, name, role, email_verified_at, avatar_url FROM users WHERE id = ? LIMIT 1",
+    [id]
+  );
+  return rows[0];
+}
+
+router.post(
+  "/avatar",
+  requireAuth,
+  avatarLimiter,
+  avatarUpload.single("avatar"),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      throw new HttpError(400, "AVATAR_REQUIRED", "请选择头像文件");
+    }
+
+    const currentRows = await query(
+      "SELECT avatar_url FROM users WHERE id = ? LIMIT 1",
+      [req.auth.user.id]
+    );
+    const oldAvatarUrl = currentRows[0]?.avatar_url;
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+
+    try {
+      await query("UPDATE users SET avatar_url = ? WHERE id = ?", [
+        avatarUrl,
+        req.auth.user.id,
+      ]);
+    } catch (error) {
+      fs.promises.unlink(req.file.path).catch(() => {});
+      throw error;
+    }
+
+    removeLocalAvatar(oldAvatarUrl);
+    const user = await findUserById(req.auth.user.id);
+    res.json({ user: publicUser(user) });
+  })
+);
+
+router.delete(
+  "/avatar",
+  requireAuth,
+  avatarLimiter,
+  asyncHandler(async (req, res) => {
+    const currentRows = await query(
+      "SELECT avatar_url FROM users WHERE id = ? LIMIT 1",
+      [req.auth.user.id]
+    );
+    const oldAvatarUrl = currentRows[0]?.avatar_url;
+
+    await query("UPDATE users SET avatar_url = NULL WHERE id = ?", [
+      req.auth.user.id,
+    ]);
+    removeLocalAvatar(oldAvatarUrl);
+
+    const user = await findUserById(req.auth.user.id);
+    res.json({ user: publicUser(user) });
   })
 );
 

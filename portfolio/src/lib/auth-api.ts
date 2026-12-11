@@ -6,6 +6,7 @@ export type AuthUser = {
   name: string | null;
   role: "user" | "admin" | string;
   emailVerifiedAt: string | null;
+  avatarUrl: string | null;
 };
 
 type ApiErrorBody = {
@@ -35,13 +36,16 @@ const apiBase = site.authApiUrl.replace(/\/$/, "");
 export async function authFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
 
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+
   try {
     response = await fetch(`${apiBase}${path}`, {
       credentials: "include",
       cache: "no-store",
       ...options,
       headers: {
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.body && !isFormData ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {}),
       },
     });
@@ -77,4 +81,10 @@ export function authErrorMessage(error: unknown): string {
   }
   if (error instanceof Error) return error.message;
   return "请求失败，请稍后再试";
+}
+
+export function authAssetUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${apiBase}${path}`;
 }
