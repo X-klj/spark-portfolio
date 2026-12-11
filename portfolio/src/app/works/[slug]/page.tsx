@@ -10,6 +10,7 @@ import { WorkMedia } from "@/components/media/WorkMedia";
 import { WorkDetailActions } from "@/components/works/WorkDetailActions";
 import { WorkAuthor } from "@/components/works/WorkAuthor";
 import { WorkReactions } from "@/components/works/WorkReactions";
+import { DetailBack } from "@/components/works/DetailBack";
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -91,10 +92,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
         <WorkAuthor author={work.author} />
 
         <div className="detail__top">
-          <Link className="detail__back" href="/works">
-            <Icon name="arrowLeft" size={11} />
-            返回作品集
-          </Link>
+          <DetailBack />
           <span className="detail__top-index">
             Work {pad(index + 1)} / {pad(works.length)}
           </span>

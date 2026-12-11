@@ -6,6 +6,7 @@ import { pad } from "@/lib/format";
 import { FilterBar, type FilterValue } from "@/components/works/FilterBar";
 import { WorkRows } from "@/components/works/WorkRows";
 import { Icon } from "@/components/ui/Icon";
+import { WorksScrollRestoration } from "@/components/works/WorksScrollRestoration";
 
 const worksDescription = `浏览${site.name}的全部作品，按图像、影像与系列筛选。`;
 
@@ -55,6 +56,7 @@ export default async function WorksPage({ searchParams }: WorksPageProps) {
 
   return (
     <div className="view">
+      <WorksScrollRestoration />
       <div className="wrap">
         <header className="page-head">
           <p className="page-head__label mono-label">Works / 作品集</p>
