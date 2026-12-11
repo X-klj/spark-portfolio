@@ -117,6 +117,14 @@ export function MobileMenu({
               <span className="menu-link__cn">联系</span>
               <span className="menu-link__en">Contact</span>
             </Link>
+            <a
+              className="menu-link menu-link--auth"
+              href={`${site.authUrl}/login`}
+              onClick={closeMenu}
+            >
+              <span className="menu-link__cn">登录</span>
+              <span className="menu-link__en">Login</span>
+            </a>
           </nav>
           <div className="menu-dialog__foot">
             <span className="mono-label">Email</span>

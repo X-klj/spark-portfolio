@@ -287,6 +287,9 @@ input, select, textarea { font: inherit; }
 .nav-link:hover .nav-link__en { color: var(--muted); }
 .nav-link[aria-current="page"]::after { transform: scaleX(1); }
 .nav-link[aria-current="page"] .nav-link__en { color: var(--accent); }
+.nav-link--auth .nav-link__cn { color: var(--accent); }
+.nav-link--auth .nav-link__en { color: var(--muted); }
+.nav-link--auth:hover .nav-link__cn { color: var(--text); }
 
 .menu-toggle {
   display: none;
@@ -353,6 +356,7 @@ input, select, textarea { font: inherit; }
 .menu-link__en { font-family: var(--mono); font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
 .menu-link:hover .menu-link__cn { color: var(--accent); }
 .menu-link[aria-current="page"] .menu-link__cn { color: var(--accent); }
+.menu-link--auth .menu-link__cn { color: var(--accent); }
 .menu-dialog__foot {
   margin-top: auto;
   padding: 32px var(--gut) 40px;

@@ -15,6 +15,7 @@ export function SiteFooter() {
             <Link href="/works">作品集</Link>
             <Link href="/about">关于</Link>
             <Link href="/contact">联系</Link>
+            <a href={`${site.authUrl}/login`}>登录</a>
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <span className="footer__social">Instagram</span>
             <span className="footer__social">Vimeo</span>

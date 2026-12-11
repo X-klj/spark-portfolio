@@ -55,6 +55,10 @@ export function SiteHeader() {
             <span className="nav-link__cn">联系</span>
             <span className="nav-link__en">Contact</span>
           </Link>
+          <a className="nav-link nav-link--auth" href={`${site.authUrl}/login`}>
+            <span className="nav-link__cn">登录</span>
+            <span className="nav-link__en">Login</span>
+          </a>
         </nav>
 
         <MobileMenu worksActive={worksActive} aboutActive={aboutActive} />

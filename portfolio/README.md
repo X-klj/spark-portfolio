@@ -92,6 +92,14 @@ NEXT_PUBLIC_SITE_URL=https://your-domain.com
 
 用于 canonical、sitemap、robots 与 JSON-LD 的绝对地址。未设置时使用占位域名 `https://spark.example`。
 
+登录入口指向独立后端。前端通过以下环境变量配置后端地址：
+
+```bash
+NEXT_PUBLIC_AUTH_URL=http://localhost:4000
+```
+
+默认值为 `http://localhost:4000`，对应后端的 `/login`、`/register` 和 `/account` 页面。
+
 ## 已知边界
 
 - 站点身份、邮箱与社交入口为占位内容，未提供真实姓名或客户信息。
