@@ -220,6 +220,43 @@ npm start
 - 同一时间只保留最新验证码
 - 请求和登录均有独立限流
 
+## 作品 API
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/works` | 获取全部已发布作品 |
+| `GET` | `/api/works/:slug` | 获取单件作品详情 |
+| `POST` | `/api/works` | 上传作品，必须登录 |
+
+`POST /api/works` 使用 `multipart/form-data`：
+
+- `cover`：封面图，必填，JPG / PNG / WebP，最大 10MB
+- `media`：可选，最多 12 张作品图片
+- `title`、`year`、`type`、`aspect`、`summary`：必填
+- `slug`、`titleEn`、`description`、`tags`、`tools`、`featured`、`credits`、`coverAlt`：可选
+
+示例：
+
+```bash
+curl -X POST http://localhost:4000/api/works \
+  -b cookies.txt \
+  -H "Origin: http://localhost:3200" \
+  -F "title=新作品" \
+  -F "year=2025" \
+  -F "type=image" \
+  -F "aspect=landscape" \
+  -F "summary=作品摘要" \
+  -F "description=第一段\n第二段" \
+  -F "tags=生成图像, 系列" \
+  -F "tools=ComfyUI, Photoshop" \
+  -F "featured=true" \
+  -F "cover=@cover.jpg;type=image/jpeg"
+```
+
+上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。
+
+前端作品页已经从静态 `works.ts` 切换为读取该 API；后端不可用时会回退到内置静态作品。
+
 ## 用户头像
 
 登录用户可以在账户页上传头像：

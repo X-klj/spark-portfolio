@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { works } from "@/data/works";
+import { getWorks } from "@/lib/works-api";
 import { site } from "@/data/site";
 import { pad, TYPE_CN } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
@@ -9,11 +9,14 @@ import { WorkRows } from "@/components/works/WorkRows";
 import { ContactSection } from "@/components/layout/ContactSection";
 import { ParticleField } from "@/components/effects/ParticleField";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const works = await getWorks();
   const hero = works[0];
   const heroMedia = hero.media[0];
   const featured = works.filter((work) => work.featured).slice(0, 4);

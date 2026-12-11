@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { works } from "@/data/works";
+import { getWorks } from "@/lib/works-api";
 import { baseUrl } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
+  const works = await getWorks();
 
   return [
     {

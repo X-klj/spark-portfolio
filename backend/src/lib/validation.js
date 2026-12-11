@@ -53,3 +53,24 @@ export const loginCodeSchema = z.object({
 export const profileSchema = z.object({
   name: z.string().trim().max(80, "称呼不能超过 80 个字符"),
 });
+
+export const workCreateSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .max(128)
+    .regex(/^[a-z0-9-]+$/, "slug 只能包含小写字母、数字和连字符")
+    .optional(),
+  title: z.string().trim().min(1, "请填写作品标题").max(160),
+  titleEn: z.string().trim().max(160).optional(),
+  year: z.coerce.number().int().min(1900).max(2100),
+  type: z.enum(["image", "video", "series"]),
+  aspect: z.enum(["portrait", "landscape", "square"]),
+  summary: z.string().trim().min(1, "请填写作品摘要").max(500),
+  description: z.string().trim().max(10000).optional(),
+  tags: z.string().trim().max(2000).optional(),
+  tools: z.string().trim().max(2000).optional(),
+  featured: z.enum(["true", "false", "1", "0"]).optional(),
+  credits: z.string().trim().max(255).optional(),
+  coverAlt: z.string().trim().max(500).optional(),
+});

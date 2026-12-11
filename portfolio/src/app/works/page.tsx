@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { works } from "@/data/works";
+import { getWorks } from "@/lib/works-api";
 import { site } from "@/data/site";
 import { pad } from "@/lib/format";
 import { FilterBar, type FilterValue } from "@/components/works/FilterBar";
@@ -44,7 +44,10 @@ function parseFilter(value: string | string[] | undefined): FilterValue {
   return "all";
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function WorksPage({ searchParams }: WorksPageProps) {
+  const works = await getWorks();
   const params = await searchParams;
   const active = parseFilter(params.type);
   const list =

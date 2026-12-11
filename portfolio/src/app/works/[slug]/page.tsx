@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getWork, works } from "@/data/works";
+import { getWork, getWorks } from "@/lib/works-api";
 import { site } from "@/data/site";
 import { pad, TYPE_CN, TYPE_EN } from "@/lib/format";
 import { baseUrl } from "@/lib/site";
@@ -12,15 +12,13 @@ type WorkPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return works.map((work) => ({ slug: work.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: WorkPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const work = getWork(slug);
+  const work = await getWork(slug);
   if (!work) return { title: "404" };
 
   const coverMedia = work.media[0];
@@ -58,7 +56,7 @@ export async function generateMetadata({
 
 export default async function WorkPage({ params }: WorkPageProps) {
   const { slug } = await params;
-  const work = getWork(slug);
+  const [work, works] = await Promise.all([getWork(slug), getWorks()]);
   if (!work) notFound();
 
   const index = works.findIndex((item) => item.slug === work.slug);

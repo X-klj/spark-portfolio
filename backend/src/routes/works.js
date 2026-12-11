@@ -1,0 +1,323 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Router } from "express";
+import { imageSize } from "image-size";
+import { config } from "../config.js";
+import { query, withTransaction } from "../db.js";
+import { asyncHandler } from "../lib/async-handler.js";
+import { HttpError } from "../lib/errors.js";
+import { workUpload } from "../lib/upload.js";
+import { parse, workCreateSchema } from "../lib/validation.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const router = Router();
+
+function publicAssetUrl(value) {
+  if (!value) return value;
+  if (!value.startsWith("/uploads/")) return value;
+  return `${config.PUBLIC_API_URL.replace(/\/$/, "")}${value}`;
+}
+
+function serializeWork(row, media, paragraphs, tags, tools) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    titleEn: row.title_en ?? undefined,
+    year: row.work_year,
+    type: row.work_type,
+    cover: publicAssetUrl(row.cover_url),
+    coverAlt: row.cover_alt,
+    aspect: row.aspect,
+    summary: row.summary,
+    description: paragraphs,
+    tools,
+    tags,
+    credits: row.credits ?? undefined,
+    featured: Boolean(row.featured),
+    order: row.sort_order,
+    media: media.map((item) => ({
+      kind: item.kind,
+      src: publicAssetUrl(item.src),
+      ...(item.poster ? { poster: publicAssetUrl(item.poster) } : {}),
+      alt: item.alt,
+      ...(item.width ? { width: item.width } : {}),
+      ...(item.height ? { height: item.height } : {}),
+      ...(item.caption ? { caption: item.caption } : {}),
+    })),
+  };
+}
+
+export async function loadWorks(whereSlug) {
+  const rows = await query(
+    `SELECT id, slug, title, title_en, work_year, work_type, cover_url, cover_alt,
+            aspect, summary, credits, featured, sort_order
+     FROM works
+     WHERE status = 'published' ${whereSlug ? "AND slug = ?" : ""}
+     ORDER BY sort_order ASC, id ASC`,
+    whereSlug ? [whereSlug] : []
+  );
+
+  if (rows.length === 0) return [];
+
+  const ids = rows.map((row) => row.id);
+  const placeholders = ids.map(() => "?").join(", ");
+
+  const [mediaRows, paragraphRows, tagRows, toolRows] = await Promise.all([
+    query(
+      `SELECT work_id, kind, src, poster, alt, width, height, caption
+       FROM work_media
+       WHERE work_id IN (${placeholders})
+       ORDER BY work_id ASC, sort_order ASC, id ASC`,
+      ids
+    ),
+    query(
+      `SELECT work_id, body
+       FROM work_paragraphs
+       WHERE work_id IN (${placeholders})
+       ORDER BY work_id ASC, sort_order ASC, id ASC`,
+      ids
+    ),
+    query(
+      `SELECT wt.work_id, t.name
+       FROM work_tags wt
+       JOIN tags t ON t.id = wt.tag_id
+       WHERE wt.work_id IN (${placeholders})
+       ORDER BY t.name ASC`,
+      ids
+    ),
+    query(
+      `SELECT wt.work_id, t.name
+       FROM work_tools wt
+       JOIN tools t ON t.id = wt.tool_id
+       WHERE wt.work_id IN (${placeholders})
+       ORDER BY wt.work_id ASC, wt.sort_order ASC`,
+      ids
+    ),
+  ]);
+
+  const byWork = new Map(ids.map((id) => [id, { media: [], paragraphs: [], tags: [], tools: [] }]));
+  for (const item of mediaRows) byWork.get(item.work_id)?.media.push(item);
+  for (const item of paragraphRows) byWork.get(item.work_id)?.paragraphs.push(item.body);
+  for (const item of tagRows) byWork.get(item.work_id)?.tags.push(item.name);
+  for (const item of toolRows) byWork.get(item.work_id)?.tools.push(item.name);
+
+  return rows.map((row) => {
+    const related = byWork.get(row.id);
+    return serializeWork(
+      row,
+      related.media,
+      related.paragraphs,
+      related.tags,
+      related.tools
+    );
+  });
+}
+
+router.get(
+  "/",
+  asyncHandler(async (_req, res) => {
+    const works = await loadWorks();
+    res.json({ works });
+  })
+);
+
+router.get(
+  "/:slug",
+  asyncHandler(async (req, res) => {
+    const works = await loadWorks(req.params.slug);
+    if (!works[0]) throw new HttpError(404, "WORK_NOT_FOUND", "作品不存在");
+    res.json({ work: works[0] });
+  })
+);
+
+function slugify(value) {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 100);
+}
+
+async function uniqueSlug(base) {
+  const safeBase = base || `work-${Date.now()}`;
+  let slug = safeBase;
+  let suffix = 1;
+
+  while ((await query("SELECT id FROM works WHERE slug = ? LIMIT 1", [slug])).length) {
+    slug = `${safeBase}-${suffix++}`;
+  }
+
+  return slug;
+}
+
+function dimensions(file) {
+  try {
+    const size = imageSize(fs.readFileSync(file.path));
+    return {
+      width: size.width ?? null,
+      height: size.height ?? null,
+    };
+  } catch {
+    return { width: null, height: null };
+  }
+}
+
+function cleanupFiles(files) {
+  for (const file of files) {
+    fs.promises.unlink(file.path).catch(() => {});
+  }
+}
+
+async function upsertDictionary(connection, table, name) {
+  const clean = name.trim();
+  if (!clean) return null;
+  const slug = slugify(clean) || clean.slice(0, 80);
+  const [result] = await connection.execute(
+    `INSERT INTO ${table} (slug, name)
+     VALUES (?, ?)
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), name = VALUES(name)`,
+    [slug, clean]
+  );
+  return result.insertId;
+}
+
+router.post(
+  "/",
+  requireAuth,
+  workUpload.fields([
+    { name: "cover", maxCount: 1 },
+    { name: "media", maxCount: 12 },
+  ]),
+  asyncHandler(async (req, res) => {
+    const files = [
+      ...(req.files?.cover || []),
+      ...(req.files?.media || []),
+    ];
+
+    try {
+      const data = parse(workCreateSchema, req.body);
+      const coverFile = req.files?.cover?.[0] || req.files?.media?.[0];
+
+      if (!coverFile) {
+        throw new HttpError(400, "COVER_REQUIRED", "请上传作品封面图");
+      }
+
+      const mediaFiles =
+        req.files?.media?.length > 0 ? req.files.media : [coverFile];
+      const coverDimensions = dimensions(coverFile);
+      const coverUrl = `/uploads/works/${coverFile.filename}`;
+      const slug = await uniqueSlug(
+        data.slug || slugify(data.titleEn || data.title)
+      );
+      const description = (data.description || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const tags = [
+        ...new Set(
+          (data.tags || "")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean)
+        ),
+      ];
+      const tools = [
+        ...new Set(
+          (data.tools || "")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean)
+        ),
+      ];
+      const featured = data.featured === "true" || data.featured === "1";
+
+      await withTransaction(async (connection) => {
+        const [orderRows] = await connection.execute(
+          "SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_order FROM works"
+        );
+        const nextOrder = orderRows[0].next_order;
+
+        const [result] = await connection.execute(
+          `INSERT INTO works (
+             slug, title, title_en, work_year, work_type, cover_url, cover_alt,
+             aspect, summary, credits, featured, sort_order, status
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')`,
+          [
+            slug,
+            data.title,
+            data.titleEn || null,
+            data.year,
+            data.type,
+            coverUrl,
+            data.coverAlt || data.title,
+            data.aspect,
+            data.summary,
+            data.credits || null,
+            featured ? 1 : 0,
+            nextOrder,
+          ]
+        );
+
+        const workId = result.insertId;
+
+        for (let index = 0; index < mediaFiles.length; index += 1) {
+          const file = mediaFiles[index];
+          const size = dimensions(file);
+          await connection.execute(
+            `INSERT INTO work_media (
+               work_id, kind, src, poster, alt, width, height, caption, sort_order
+             ) VALUES (?, 'image', ?, NULL, ?, ?, ?, ?, ?)`,
+            [
+              workId,
+              `/uploads/works/${file.filename}`,
+              data.coverAlt || data.title,
+              size.width,
+              size.height,
+              data.title,
+              index + 1,
+            ]
+          );
+        }
+
+        for (let index = 0; index < description.length; index += 1) {
+          await connection.execute(
+            "INSERT INTO work_paragraphs (work_id, body, sort_order) VALUES (?, ?, ?)",
+            [workId, description[index], index + 1]
+          );
+        }
+
+        for (const tag of tags) {
+          const tagId = await upsertDictionary(connection, "tags", tag);
+          if (tagId) {
+            await connection.execute(
+              "INSERT IGNORE INTO work_tags (work_id, tag_id) VALUES (?, ?)",
+              [workId, tagId]
+            );
+          }
+        }
+
+        for (let index = 0; index < tools.length; index += 1) {
+          const toolId = await upsertDictionary(connection, "tools", tools[index]);
+          if (toolId) {
+            await connection.execute(
+              `INSERT INTO work_tools (work_id, tool_id, sort_order)
+               VALUES (?, ?, ?)
+               ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order)`,
+              [workId, toolId, index + 1]
+            );
+          }
+        }
+      });
+
+      const works = await loadWorks(slug);
+      res.status(201).json({ work: works[0] });
+    } catch (error) {
+      cleanupFiles(files);
+      throw error;
+    }
+  })
+);
+
+export default router;
