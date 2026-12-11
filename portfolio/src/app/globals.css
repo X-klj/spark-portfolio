@@ -731,12 +731,16 @@ input, select, textarea { font: inherit; }
 /* ---------- work detail ---------- */
 .detail { padding-top: clamp(32px, 4vw, 56px); padding-bottom: clamp(72px, 9vw, 132px); }
 .detail__top {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 35;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
-  padding-bottom: 14px;
+  padding-block: 10px;
   border-bottom: 1px solid var(--line);
+  background: var(--bg);
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.16em;
@@ -2146,4 +2150,14 @@ input, select, textarea { font: inherit; }
   .author-hero__avatar--fallback { font-size: 30px; }
   .reaction-dock { right: 12px; bottom: 12px; }
   .reaction-dock button { min-width: 56px; min-height: 50px; padding-inline: 8px; }
+}
+
+/* Keep page-level back links reachable while scrolling. */
+.author-page > .detail__back {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 35;
+  width: max-content;
+  padding-block: 10px;
+  background: var(--bg);
 }
