@@ -14,7 +14,7 @@
 - 请求参数校验
 - CORS、Origin 校验、Helmet 安全头
 - 后端内置登录 / 注册 / 账户 / 邮箱验证页面
-- 开发阶段在控制台打印邮箱验证链接
+- 邮箱验证码登录（QQ 邮箱 SMTP，未配置时控制台回退）
 
 ## 运行
 
@@ -62,6 +62,7 @@ GET http://localhost:4000/api/health
 
 ```bash
 docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/001_auth.sql
+docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/002_login_codes.sql
 ```
 
 会新增：
@@ -69,6 +70,7 @@ docker exec -i mysql mysql --default-character-set=utf8mb4 -uroot -proot < sql/0
 - `users`
 - `sessions`
 - `email_verification_tokens`
+- `email_login_codes`
 
 ## 环境变量
 
@@ -90,6 +92,17 @@ SESSION_COOKIE_NAME=spark_session
 SESSION_TTL_DAYS=30
 VERIFICATION_TTL_HOURS=24
 BCRYPT_ROUNDS=12
+
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-qq@qq.com
+SMTP_PASS=你的-QQ-邮箱-SMTP-授权码
+SMTP_FROM=星火 SPARK <your-qq@qq.com>
+
+OTP_SECRET=replace-with-a-long-random-secret
+OTP_TTL_MINUTES=10
+OTP_MAX_ATTEMPTS=5
 ```
 
 `.env` 已被 `.gitignore` 忽略。
@@ -102,7 +115,9 @@ BCRYPT_ROUNDS=12
 | `POST` | `/api/auth/register` | 注册并发送验证邮件 |
 | `GET` | `/api/auth/verify-email?token=...` | 验证邮箱 |
 | `POST` | `/api/auth/resend-verification` | 重新发送验证邮件 |
-| `POST` | `/api/auth/login` | 登录并设置 Cookie |
+| `POST` | `/api/auth/login` | 密码登录并设置 Cookie |
+| `POST` | `/api/auth/request-code` | 发送登录验证码 |
+| `POST` | `/api/auth/login-code` | 使用邮箱验证码登录 |
 | `POST` | `/api/auth/logout` | 登出并撤销 session |
 | `GET` | `/api/auth/me` | 获取当前用户 |
 
@@ -115,7 +130,7 @@ curl -X POST http://localhost:4000/api/auth/register \
   -d '{"email":"you@example.com","password":"TestPass123!","name":"Your Name"}'
 ```
 
-开发阶段不会真的发邮件，验证链接会打印在后端终端：
+未配置 QQ SMTP 时，验证链接会打印在后端终端：
 
 ```text
 [email] 星火 SPARK — 邮箱验证
@@ -149,6 +164,54 @@ curl -b cookies.txt http://localhost:4000/api/auth/me
 curl -b cookies.txt -X POST http://localhost:4000/api/auth/logout \
   -H "Origin: http://localhost:3200"
 ```
+
+## QQ 邮箱验证码登录
+
+登录页默认提供“验证码登录”模式。
+
+### 1. 开启 QQ 邮箱 SMTP
+
+1. 登录 QQ 邮箱。
+2. 进入“设置 → 账户”。
+3. 找到 POP3/IMAP/SMTP/Exchange/CardDAV/CalDAV 服务。
+4. 开启 SMTP 服务并生成授权码。
+
+注意：`SMTP_PASS` 填的是 **QQ 邮箱授权码**，不是 QQ 登录密码。
+
+### 2. 配置 `backend/.env`
+
+```env
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-qq@qq.com
+SMTP_PASS=你的-QQ-邮箱-SMTP-授权码
+SMTP_FROM=星火 SPARK <your-qq@qq.com>
+```
+
+修改后重启后端：
+
+```bash
+npm start
+```
+
+如果没有填写 `SMTP_PASS`，系统会自动回退到控制台模式，验证码会打印在后端终端。
+
+### 3. 使用方式
+
+1. 打开 `http://localhost:4000/login`。
+2. 默认进入“验证码登录”。
+3. 输入 QQ 邮箱。
+4. 点击“发送验证码”。
+5. 输入 6 位验证码并登录。
+
+验证码规则：
+
+- 6 位数字
+- 10 分钟有效
+- 最多尝试 5 次
+- 同一时间只保留最新验证码
+- 请求和登录均有独立限流
 
 ## 前端调用注意
 
@@ -186,7 +249,7 @@ await fetch("http://localhost:4000/api/auth/login", {
 
 ## 当前限制
 
-- 邮箱验证链接目前输出到控制台，尚未接入 SMTP 服务商。
+- QQ SMTP 需要你填写邮箱授权码；未配置时会回退到控制台验证码。
 - 尚未实现忘记密码 / 重置密码。
-- 认证页面目前是后端原生页面，尚未接入 Next.js 主导航；后续可以把登录状态同步到前端页面。
+- 认证页面由后端原生页面提供；前端导航已加入登录入口。
 - `allowPublicKeyRetrieval` 为本地 MySQL 开发连接设置，生产环境建议使用 TLS 或受信任 RSA 公钥。

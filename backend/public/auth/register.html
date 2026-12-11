@@ -49,7 +49,7 @@
       <section class="auth-panel" aria-labelledby="registerTitle">
         <p class="auth-label">Account / 账户</p>
         <h2 class="auth-panel__title" id="registerTitle">注册</h2>
-        <p class="auth-panel__copy">注册后会生成邮箱验证链接。开发阶段链接打印在后端终端。</p>
+        <p class="auth-panel__copy">注册后会生成邮箱验证链接，并通过 QQ 邮箱发送；未配置 SMTP 时链接会打印在后端终端。</p>
 
         <form class="auth-form" id="registerForm">
           <label class="auth-field">
@@ -76,7 +76,7 @@
         </form>
 
         <p class="auth-note">
-          开发阶段不会发送真实邮件。提交后请查看后端终端中的验证链接。
+          验证邮件会发送到你的 QQ 邮箱；未配置 SMTP 时请查看后端终端中的验证链接。
         </p>
 
         <div class="auth-links">

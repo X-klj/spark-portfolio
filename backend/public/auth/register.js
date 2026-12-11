@@ -32,7 +32,7 @@ form.addEventListener("submit", async (event) => {
     form.reset();
     setStatus(
       status,
-      "验证邮件已生成。请查看后端终端中的链接，完成邮箱验证后再登录。",
+      "验证邮件已生成。请查收 QQ 邮箱；未配置 SMTP 时请查看后端终端中的验证链接。",
       "success"
     );
     setBusy(button, false);

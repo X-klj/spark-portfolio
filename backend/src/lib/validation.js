@@ -40,3 +40,12 @@ export function parse(schema, data) {
   }
   return result.data;
 }
+
+export const requestCodeSchema = z.object({
+  email: emailSchema,
+});
+
+export const loginCodeSchema = z.object({
+  email: emailSchema,
+  code: z.string().trim().regex(/^\d{6}$/, "请输入 6 位验证码"),
+});

@@ -22,20 +22,20 @@
           <p class="auth-kicker">Private screening room / 2023—2025</p>
           <h1 class="auth-title">让图像在暗处<br />自己发光</h1>
           <p class="auth-lede">
-            登录后进入你的作品档案。图像、影像与系列作品，继续留在光里。
+            使用邮箱验证码登录，或使用密码进入你的作品档案。验证码会发送到你的 QQ 邮箱。
           </p>
           <div class="auth-meta">
             <div class="auth-meta__item">
-              <span class="auth-meta__label">Account</span>
-              <span class="auth-meta__value">邮箱账户</span>
+              <span class="auth-meta__label">Login</span>
+              <span class="auth-meta__value">邮箱验证码</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Code</span>
+              <span class="auth-meta__value">10 分钟</span>
             </div>
             <div class="auth-meta__item">
               <span class="auth-meta__label">Session</span>
               <span class="auth-meta__value">HttpOnly</span>
-            </div>
-            <div class="auth-meta__item">
-              <span class="auth-meta__label">Access</span>
-              <span class="auth-meta__value">Private</span>
             </div>
           </div>
         </div>
@@ -49,9 +49,40 @@
       <section class="auth-panel" aria-labelledby="loginTitle">
         <p class="auth-label">Account / 账户</p>
         <h2 class="auth-panel__title" id="loginTitle">登录</h2>
-        <p class="auth-panel__copy">使用邮箱和密码进入你的档案。</p>
+        <p class="auth-panel__copy">选择验证码登录或密码登录。</p>
 
-        <form class="auth-form" id="loginForm">
+        <div class="auth-mode" role="tablist" aria-label="登录方式">
+          <button class="auth-mode__button is-active" type="button" data-mode="code" role="tab" aria-selected="true">
+            验证码登录
+          </button>
+          <button class="auth-mode__button" type="button" data-mode="password" role="tab" aria-selected="false">
+            密码登录
+          </button>
+        </div>
+
+        <form class="auth-form" id="codeLoginForm" data-panel="code">
+          <label class="auth-field">
+            <span>邮箱</span>
+            <input name="email" type="email" autocomplete="email" placeholder="you@qq.com" required />
+          </label>
+          <div class="auth-code-row">
+            <label class="auth-field">
+              <span>验证码</span>
+              <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required />
+            </label>
+            <button class="auth-code-button" type="button" id="sendCodeButton">发送验证码</button>
+          </div>
+          <button class="auth-submit" type="submit">
+            <span>验证码登录</span>
+            <span class="auth-submit__arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="auth-status" id="codeStatus" role="status" aria-live="polite"></p>
+          <p class="auth-note">
+            验证码由 QQ 邮箱发送，10 分钟内有效。未配置 SMTP 时，验证码会显示在后端终端。
+          </p>
+        </form>
+
+        <form class="auth-form" id="passwordLoginForm" data-panel="password" hidden>
           <label class="auth-field">
             <span>邮箱</span>
             <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
@@ -61,10 +92,10 @@
             <input name="password" type="password" autocomplete="current-password" placeholder="至少 8 个字符" required />
           </label>
           <button class="auth-submit" type="submit">
-            <span>登录</span>
+            <span>密码登录</span>
             <span class="auth-submit__arrow" aria-hidden="true">→</span>
           </button>
-          <p class="auth-status" id="formStatus" role="status" aria-live="polite"></p>
+          <p class="auth-status" id="passwordStatus" role="status" aria-live="polite"></p>
         </form>
 
         <div class="auth-links">

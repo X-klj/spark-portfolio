@@ -3,11 +3,11 @@ import { rateLimit } from "express-rate-limit";
 import { config } from "../config.js";
 import { query, withTransaction } from "../db.js";
 import { asyncHandler } from "../lib/async-handler.js";
-import { hashIp, randomToken, sha256 } from "../lib/crypto.js";
-import { sendVerificationEmail } from "../lib/email.js";
+import { hashCode, hashIp, randomSixDigitCode, randomToken, safeEqualHex, sha256 } from "../lib/crypto.js";
+import { sendLoginCodeEmail, sendVerificationEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
-import { loginSchema, parse, registerSchema, resendSchema } from "../lib/validation.js";
+import { loginCodeSchema, loginSchema, parse, registerSchema, requestCodeSchema, resendSchema } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -42,6 +42,22 @@ const verifyLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } },
+});
+
+const requestCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "验证码请求过于频繁，请稍后再试" } },
+});
+
+const codeLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "验证码登录尝试过于频繁，请稍后再试" } },
 });
 
 function publicUser(user) {
@@ -277,6 +293,124 @@ router.post(
     }
     clearSessionCookie(res);
     res.status(204).send();
+  })
+);
+
+router.post(
+  "/request-code",
+  requestCodeLimiter,
+  asyncHandler(async (req, res) => {
+    const data = parse(requestCodeSchema, req.body);
+    const rows = await query(
+      "SELECT id, email, name FROM users WHERE email = ? LIMIT 1",
+      [data.email]
+    );
+    const user = rows[0];
+
+    if (user) {
+      const code = randomSixDigitCode();
+      const codeHash = hashCode(code);
+      const expiresAt = new Date(Date.now() + config.otpTtlMs);
+
+      await withTransaction(async (connection) => {
+        await connection.execute(
+          "UPDATE email_login_codes SET used_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND used_at IS NULL",
+          [user.id]
+        );
+        await connection.execute(
+          `INSERT INTO email_login_codes (user_id, code_hash, expires_at)
+           VALUES (?, ?, ?)`,
+          [user.id, codeHash, expiresAt]
+        );
+      });
+
+      await sendLoginCodeEmail({
+        to: user.email,
+        code,
+        name: user.name,
+      });
+    }
+
+    res.status(202).json({
+      message: "如果该邮箱已注册，登录验证码已发送。",
+    });
+  })
+);
+
+router.post(
+  "/login-code",
+  codeLoginLimiter,
+  asyncHandler(async (req, res) => {
+    const data = parse(loginCodeSchema, req.body);
+    const rows = await query(
+      `SELECT id, email, password_hash, name, role, email_verified_at
+       FROM users
+       WHERE email = ?
+       LIMIT 1`,
+      [data.email]
+    );
+    const user = rows[0];
+
+    if (!user) {
+      throw new HttpError(401, "INVALID_CODE", "验证码无效或已过期");
+    }
+
+    const codeRows = await query(
+      `SELECT id, code_hash, expires_at, used_at, attempts
+       FROM email_login_codes
+       WHERE user_id = ? AND used_at IS NULL
+       ORDER BY id DESC
+       LIMIT 1`,
+      [user.id]
+    );
+    const record = codeRows[0];
+
+    if (!record) {
+      throw new HttpError(401, "INVALID_CODE", "验证码无效或已过期");
+    }
+
+    if (new Date(record.expires_at).getTime() <= Date.now()) {
+      await query(
+        "UPDATE email_login_codes SET used_at = UTC_TIMESTAMP(3) WHERE id = ?",
+        [record.id]
+      );
+      throw new HttpError(401, "INVALID_CODE", "验证码无效或已过期");
+    }
+
+    if (record.attempts >= config.otpMaxAttempts) {
+      throw new HttpError(
+        429,
+        "CODE_ATTEMPTS_EXCEEDED",
+        "验证码尝试次数过多，请重新获取"
+      );
+    }
+
+    if (!safeEqualHex(record.code_hash, hashCode(data.code))) {
+      await query(
+        "UPDATE email_login_codes SET attempts = attempts + 1 WHERE id = ?",
+        [record.id]
+      );
+      throw new HttpError(401, "INVALID_CODE", "验证码无效或已过期");
+    }
+
+    await withTransaction(async (connection) => {
+      await connection.execute(
+        "UPDATE email_login_codes SET used_at = UTC_TIMESTAMP(3) WHERE id = ? AND used_at IS NULL",
+        [record.id]
+      );
+      await connection.execute(
+        "UPDATE users SET email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP(3)) WHERE id = ?",
+        [user.id]
+      );
+    });
+
+    const refreshed = await query(
+      "SELECT id, email, name, role, email_verified_at FROM users WHERE id = ? LIMIT 1",
+      [user.id]
+    );
+    const sessionToken = await createSession(refreshed[0], req);
+    res.cookie(config.cookie.name, sessionToken, config.cookie);
+    res.json({ user: publicUser(refreshed[0]) });
   })
 );
 
