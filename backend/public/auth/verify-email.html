@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>邮箱验证 — 星火 SPARK</title>
+    <link rel="icon" href="/auth/favicon.svg" />
+    <link rel="stylesheet" href="/auth/auth.css" />
+  </head>
+  <body>
+    <canvas id="authParticles" class="auth-particles" aria-hidden="true"></canvas>
+
+    <main class="auth-shell">
+      <section class="auth-intro">
+        <a class="auth-brand" href="/" aria-label="返回星火作品集">
+          <span class="auth-brand__mark">星火</span>
+          <span class="auth-brand__en">SPARK</span>
+        </a>
+
+        <div>
+          <p class="auth-kicker">Email verification / 邮箱验证</p>
+          <h1 class="auth-title">让邮箱<br />成为入口</h1>
+          <p class="auth-lede">
+            验证完成后，你的账户就可以登录。链接只能使用一次，并会在设定时间后失效。
+          </p>
+          <div class="auth-meta">
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Token</span>
+              <span class="auth-meta__value">一次性</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Storage</span>
+              <span class="auth-meta__value">仅存哈希</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Expiry</span>
+              <span class="auth-meta__value">24 小时</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-intro__foot">
+          <span>Image · Moving Image · Series</span>
+          <a href="/">返回作品集 ↗</a>
+        </div>
+      </section>
+
+      <section class="auth-panel" aria-labelledby="verifyTitle">
+        <p class="auth-label">Email / 邮箱</p>
+        <h2 class="auth-panel__title" id="verifyTitle">邮箱验证</h2>
+
+        <div class="auth-result">
+          <div class="auth-result__mark" id="resultMark" aria-hidden="true">…</div>
+          <h3 class="auth-result__title" id="resultTitle">正在验证</h3>
+          <p class="auth-result__text" id="resultText">请稍候，我们正在校验你的验证链接。</p>
+          <div class="auth-result__actions">
+            <a class="auth-link" href="/login">前往登录</a>
+            <a class="auth-link" href="/register">重新注册</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/auth/particles.js"></script>
+    <script type="module" src="/auth/verify-email.js"></script>
+  </body>
+</html>

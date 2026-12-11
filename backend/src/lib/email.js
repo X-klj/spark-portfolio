@@ -1,7 +1,7 @@
 import { config } from "../config.js";
 
 export async function sendVerificationEmail({ to, token, name }) {
-  const url = new URL("/api/auth/verify-email", config.PUBLIC_API_URL);
+  const url = new URL("/verify-email", config.PUBLIC_API_URL);
   url.searchParams.set("token", token);
 
   console.log("\n============================================================");

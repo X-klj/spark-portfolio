@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>注册 — 星火 SPARK</title>
+    <link rel="icon" href="/auth/favicon.svg" />
+    <link rel="stylesheet" href="/auth/auth.css" />
+  </head>
+  <body>
+    <canvas id="authParticles" class="auth-particles" aria-hidden="true"></canvas>
+
+    <main class="auth-shell">
+      <section class="auth-intro">
+        <a class="auth-brand" href="/" aria-label="返回星火作品集">
+          <span class="auth-brand__mark">星火</span>
+          <span class="auth-brand__en">SPARK</span>
+        </a>
+
+        <div>
+          <p class="auth-kicker">Private screening room / 2023—2025</p>
+          <h1 class="auth-title">让图像在暗处<br />自己发光</h1>
+          <p class="auth-lede">
+            创建一个邮箱账户，保存你的作品档案、项目询问与后续合作记录。
+          </p>
+          <div class="auth-meta">
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Register</span>
+              <span class="auth-meta__value">邮箱注册</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Verify</span>
+              <span class="auth-meta__value">邮件验证</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Privacy</span>
+              <span class="auth-meta__value">不公开邮箱</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-intro__foot">
+          <span>Image · Moving Image · Series</span>
+          <a href="/">返回作品集 ↗</a>
+        </div>
+      </section>
+
+      <section class="auth-panel" aria-labelledby="registerTitle">
+        <p class="auth-label">Account / 账户</p>
+        <h2 class="auth-panel__title" id="registerTitle">注册</h2>
+        <p class="auth-panel__copy">注册后会生成邮箱验证链接。开发阶段链接打印在后端终端。</p>
+
+        <form class="auth-form" id="registerForm">
+          <label class="auth-field">
+            <span>称呼</span>
+            <input name="name" type="text" autocomplete="name" placeholder="怎么称呼你（可选）" maxlength="80" />
+          </label>
+          <label class="auth-field">
+            <span>邮箱</span>
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label class="auth-field">
+            <span>密码</span>
+            <input name="password" type="password" autocomplete="new-password" placeholder="至少 8 个字符" minlength="8" maxlength="72" required />
+          </label>
+          <label class="auth-field">
+            <span>确认密码</span>
+            <input name="confirmPassword" type="password" autocomplete="new-password" placeholder="再次输入密码" minlength="8" maxlength="72" required />
+          </label>
+          <button class="auth-submit" type="submit">
+            <span>注册并发送验证邮件</span>
+            <span class="auth-submit__arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="auth-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <p class="auth-note">
+          开发阶段不会发送真实邮件。提交后请查看后端终端中的验证链接。
+        </p>
+
+        <div class="auth-links">
+          <p>已有账号？<a href="/login">登录</a></p>
+          <a href="/">返回作品集</a>
+        </div>
+      </section>
+    </main>
+
+    <script src="/auth/particles.js"></script>
+    <script type="module" src="/auth/register.js"></script>
+  </body>
+</html>

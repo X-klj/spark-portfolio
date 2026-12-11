@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>登录 — 星火 SPARK</title>
+    <link rel="icon" href="/auth/favicon.svg" />
+    <link rel="stylesheet" href="/auth/auth.css" />
+  </head>
+  <body>
+    <canvas id="authParticles" class="auth-particles" aria-hidden="true"></canvas>
+
+    <main class="auth-shell">
+      <section class="auth-intro">
+        <a class="auth-brand" href="/" aria-label="返回星火作品集">
+          <span class="auth-brand__mark">星火</span>
+          <span class="auth-brand__en">SPARK</span>
+        </a>
+
+        <div>
+          <p class="auth-kicker">Private screening room / 2023—2025</p>
+          <h1 class="auth-title">让图像在暗处<br />自己发光</h1>
+          <p class="auth-lede">
+            登录后进入你的作品档案。图像、影像与系列作品，继续留在光里。
+          </p>
+          <div class="auth-meta">
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Account</span>
+              <span class="auth-meta__value">邮箱账户</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Session</span>
+              <span class="auth-meta__value">HttpOnly</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Access</span>
+              <span class="auth-meta__value">Private</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-intro__foot">
+          <span>Image · Moving Image · Series</span>
+          <a href="/">返回作品集 ↗</a>
+        </div>
+      </section>
+
+      <section class="auth-panel" aria-labelledby="loginTitle">
+        <p class="auth-label">Account / 账户</p>
+        <h2 class="auth-panel__title" id="loginTitle">登录</h2>
+        <p class="auth-panel__copy">使用邮箱和密码进入你的档案。</p>
+
+        <form class="auth-form" id="loginForm">
+          <label class="auth-field">
+            <span>邮箱</span>
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label class="auth-field">
+            <span>密码</span>
+            <input name="password" type="password" autocomplete="current-password" placeholder="至少 8 个字符" required />
+          </label>
+          <button class="auth-submit" type="submit">
+            <span>登录</span>
+            <span class="auth-submit__arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="auth-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="auth-links">
+          <p>还没有账号？<a href="/register">注册</a></p>
+          <a href="/">返回作品集</a>
+        </div>
+      </section>
+    </main>
+
+    <script src="/auth/particles.js"></script>
+    <script type="module" src="/auth/login.js"></script>
+  </body>
+</html>

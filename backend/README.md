@@ -13,6 +13,7 @@
 - 注册 / 登录 / 发信限流
 - 请求参数校验
 - CORS、Origin 校验、Helmet 安全头
+- 后端内置登录 / 注册 / 账户 / 邮箱验证页面
 - 开发阶段在控制台打印邮箱验证链接
 
 ## 运行
@@ -41,6 +42,19 @@ http://localhost:4000
 ```text
 GET http://localhost:4000/api/health
 ```
+
+## 内置认证页面
+
+登录、注册和账户界面由后端直接提供，使用原生 HTML / CSS / JavaScript：
+
+| 页面 | 地址 |
+|---|---|
+| 登录 | `http://localhost:4000/login` |
+| 注册 | `http://localhost:4000/register` |
+| 账户 | `http://localhost:4000/account` |
+| 邮箱验证 | `http://localhost:4000/verify-email?token=...` |
+
+页面与 API 同源，登录 Cookie 会自动携带。页面包含星火粒子背景，视觉与作品集保持一致。
 
 ## 数据库迁移
 
@@ -105,7 +119,7 @@ curl -X POST http://localhost:4000/api/auth/register \
 
 ```text
 [email] 星火 SPARK — 邮箱验证
-Link: http://localhost:4000/api/auth/verify-email?token=...
+Link: http://localhost:4000/verify-email?token=...
 ```
 
 ### 验证邮箱
@@ -174,5 +188,5 @@ await fetch("http://localhost:4000/api/auth/login", {
 
 - 邮箱验证链接目前输出到控制台，尚未接入 SMTP 服务商。
 - 尚未实现忘记密码 / 重置密码。
-- 尚未实现前端登录、注册、验证页面。
+- 认证页面目前是后端原生页面，尚未接入 Next.js 主导航；后续可以把登录状态同步到前端页面。
 - `allowPublicKeyRetrieval` 为本地 MySQL 开发连接设置，生产环境建议使用 TLS 或受信任 RSA 公钥。

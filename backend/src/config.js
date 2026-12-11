@@ -28,11 +28,20 @@ if (!parsed.success) {
 
 const env = parsed.data;
 const isProduction = env.NODE_ENV === "production";
+const appOrigins = env.APP_ORIGIN.split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+const apiOrigin = new URL(env.PUBLIC_API_URL).origin;
+const localApiOrigins = [
+  `http://localhost:${env.PORT}`,
+  `http://127.0.0.1:${env.PORT}`,
+];
 
 export const config = {
   ...env,
   isProduction,
-  allowedOrigins: env.APP_ORIGIN.split(",").map((value) => value.trim()).filter(Boolean),
+  frontendUrl: appOrigins[0] ?? "http://localhost:3200",
+  allowedOrigins: [...new Set([...appOrigins, apiOrigin, ...localApiOrigins])],
   sessionTtlMs: env.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
   verificationTtlMs: env.VERIFICATION_TTL_HOURS * 60 * 60 * 1000,
   cookie: {

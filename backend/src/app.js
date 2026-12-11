@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -10,6 +12,10 @@ import { HttpError } from "./lib/errors.js";
 import { originGuard } from "./middleware/origin.js";
 import authRoutes from "./routes/auth.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.resolve(__dirname, "../public");
+const authDir = path.join(publicDir, "auth");
+
 export const app = express();
 
 app.set("trust proxy", 1);
@@ -18,6 +24,8 @@ app.disable("x-powered-by");
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
+    // Local HTTP auth pages: HSTS/CSP upgrade directives are not useful in dev.
+    contentSecurityPolicy: config.isProduction ? undefined : false,
   })
 );
 
@@ -49,6 +57,35 @@ app.use(
     message: { error: { code: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" } },
   })
 );
+
+// Auth UI served by the backend itself.
+app.use(
+  "/auth",
+  express.static(authDir, {
+    maxAge: config.isProduction ? "1h" : 0,
+    index: false,
+  })
+);
+
+app.get("/", (req, res) => {
+  res.redirect(config.frontendUrl);
+});
+
+app.get("/login", (req, res) => {
+  res.sendFile(path.join(authDir, "login.html"));
+});
+
+app.get("/register", (req, res) => {
+  res.sendFile(path.join(authDir, "register.html"));
+});
+
+app.get("/account", (req, res) => {
+  res.sendFile(path.join(authDir, "account.html"));
+});
+
+app.get("/verify-email", (req, res) => {
+  res.sendFile(path.join(authDir, "verify-email.html"));
+});
 
 app.get(
   "/api/health",

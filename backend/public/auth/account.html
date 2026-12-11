@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>账户 — 星火 SPARK</title>
+    <link rel="icon" href="/auth/favicon.svg" />
+    <link rel="stylesheet" href="/auth/auth.css" />
+  </head>
+  <body>
+    <canvas id="authParticles" class="auth-particles" aria-hidden="true"></canvas>
+
+    <main class="auth-shell">
+      <section class="auth-intro">
+        <a class="auth-brand" href="/" aria-label="返回星火作品集">
+          <span class="auth-brand__mark">星火</span>
+          <span class="auth-brand__en">SPARK</span>
+        </a>
+
+        <div>
+          <p class="auth-kicker">Private screening room / 2023—2025</p>
+          <h1 class="auth-title">你的档案<br />已经亮起</h1>
+          <p class="auth-lede">
+            这里是你登录后的账户界面。后续可以继续接入作品管理、项目询问和收藏功能。
+          </p>
+          <div class="auth-meta">
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Status</span>
+              <span class="auth-meta__value">已登录</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Session</span>
+              <span class="auth-meta__value">服务端会话</span>
+            </div>
+            <div class="auth-meta__item">
+              <span class="auth-meta__label">Cookie</span>
+              <span class="auth-meta__value">HttpOnly</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-intro__foot">
+          <span>Image · Moving Image · Series</span>
+          <a href="/">返回作品集 ↗</a>
+        </div>
+      </section>
+
+      <section class="auth-panel" aria-labelledby="accountTitle">
+        <p class="auth-label">Account / 账户</p>
+        <h2 class="auth-panel__title" id="accountTitle">已登录</h2>
+        <p class="auth-panel__copy" id="accountGreeting">正在读取你的账户信息…</p>
+
+        <dl class="account-card">
+          <div class="account-row">
+            <dt>Email</dt>
+            <dd id="accountEmail">—</dd>
+          </div>
+          <div class="account-row">
+            <dt>Name</dt>
+            <dd id="accountName">—</dd>
+          </div>
+          <div class="account-row">
+            <dt>Role</dt>
+            <dd id="accountRole">—</dd>
+          </div>
+          <div class="account-row">
+            <dt>Verified</dt>
+            <dd id="accountVerified">—</dd>
+          </div>
+        </dl>
+
+        <div class="account-actions">
+          <button type="button" id="logoutButton">退出登录</button>
+          <a class="auth-link" href="/">返回作品集</a>
+        </div>
+
+        <p class="auth-status" id="accountStatus" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script src="/auth/particles.js"></script>
+    <script type="module" src="/auth/account.js"></script>
+  </body>
+</html>
