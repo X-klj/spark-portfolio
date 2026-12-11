@@ -235,7 +235,7 @@ npm start
 `POST /api/works` 使用 `multipart/form-data`：
 
 - `cover`：图像 / 系列作品的封面图，必填，JPG / PNG / WebP，最大 10MB；视频作品可不传
-- `video`：影像作品的视频文件，MP4 / WebM，最大 100MB；如果未传 `cover`，服务端会用 FFmpeg 自动截取视频画面作为封面
+- `video`：影像作品的视频文件，MP4 / WebM，不限大小；如果未传 `cover`，服务端会用 FFmpeg 自动截取视频画面作为封面
 - `media`：图像 / 系列作品可选，最多 12 张作品图片；视频作品不需要
 - `title`、`year`、`type`、`aspect`、`summary`：必填
 - `slug`、`titleEn`、`description`、`prompt`、`tags`、`tools`、`featured`、`credits`、`coverAlt`：可选

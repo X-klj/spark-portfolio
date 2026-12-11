@@ -297,6 +297,15 @@ router.post(
         throw new HttpError(400, "INVALID_COVER", "作品封面必须是图片");
       }
 
+      const imageFiles = [
+        ...(req.files?.cover || []),
+        ...(req.files?.media || []),
+      ].filter((file) => file.mimetype.startsWith("image/"));
+
+      if (imageFiles.some((file) => file.size > 10 * 1024 * 1024)) {
+        throw new HttpError(413, "IMAGE_TOO_LARGE", "作品图片最大 10MB，视频不限大小");
+      }
+
       if (data.type === "video" && !videoFile) {
         throw new HttpError(400, "VIDEO_REQUIRED", "影像作品需要上传视频文件");
       }

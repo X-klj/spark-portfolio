@@ -14,6 +14,9 @@ const server = app.listen(config.PORT, () => {
   console.log(`Allowed origins: ${config.allowedOrigins.join(", ")}`);
 });
 
+// Large video uploads must not be cut off by Node's default request timeout.
+server.requestTimeout = 0;
+
 async function shutdown(signal) {
   console.log(`\n${signal} received, shutting down...`);
   server.close(async () => {

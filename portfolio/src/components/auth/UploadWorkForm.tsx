@@ -138,7 +138,7 @@ export function UploadWorkForm() {
           </label>
           <p className="auth-note upload-mode-note">
             {workType === "video"
-              ? "视频作品：只需上传 MP4 / WebM 视频文件，封面会自动从视频中截取。"
+              ? "视频作品：只需上传 MP4 / WebM 视频文件，不限大小；封面会自动从视频中截取。"
               : "图像 / 系列作品：请上传封面图，作品图片可选。"}
           </p>
           {workType !== "video" ? (
@@ -193,7 +193,7 @@ export function UploadWorkForm() {
         </button>
         <p className="auth-status" role="status" aria-live="polite">{status}</p>
         <p className="auth-note">
-          图像封面支持 JPG / PNG / WebP，视频支持 MP4 / WebM。
+          图像封面支持 JPG / PNG / WebP，单张最大 10MB；视频支持 MP4 / WebM，不限大小。
           视频无需另外上传封面或图片，系统会自动截取视频画面作为封面。
           作品和提示词会归属当前登录账户，可在详情页删除。
         </p>

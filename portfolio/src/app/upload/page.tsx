@@ -17,7 +17,7 @@ export default function UploadPage() {
       panelLabel="上传作品"
       meta={[
         ["Access", "登录用户"],
-        ["Media", "图片 10MB / 视频 100MB"],
+        ["Media", "图片 10MB / 视频不限"],
         ["Ownership", "仅本人可删除"],
       ]}
     >

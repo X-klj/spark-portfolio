@@ -66,7 +66,6 @@ const workStorage = multer.diskStorage({
 export const workUpload = multer({
   storage: workStorage,
   limits: {
-    fileSize: 100 * 1024 * 1024,
     files: 14,
   },
   fileFilter: (_req, file, callback) => {
