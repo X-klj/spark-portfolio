@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { authAssetUrl, authErrorMessage, authFetch } from "@/lib/auth-api";
 import { useAuth } from "./AuthProvider";
 
@@ -17,6 +17,8 @@ export function AccountPanel() {
   const [nameValue, setNameValue] = useState("");
   const [nameBusy, setNameBusy] = useState(false);
   const [nameStatus, setNameStatus] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -25,6 +27,24 @@ export function AccountPanel() {
   useEffect(() => {
     if (user) setNameValue(user.name ?? "");
   }, [user?.id, user?.name]);
+
+  useEffect(() => {
+    if (!editingName) return;
+    nameInputRef.current?.focus();
+    nameInputRef.current?.select();
+  }, [editingName]);
+
+  function startEditingName() {
+    setNameValue(user?.name ?? "");
+    setNameStatus("");
+    setEditingName(true);
+  }
+
+  function cancelEditingName() {
+    setNameValue(user?.name ?? "");
+    setNameStatus("");
+    setEditingName(false);
+  }
 
   async function handleNameSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +58,7 @@ export function AccountPanel() {
       });
       await refresh();
       setNameStatus("名称已更新");
+      setEditingName(false);
     } catch (error) {
       setNameStatus(authErrorMessage(error));
     } finally {
@@ -132,26 +153,62 @@ export function AccountPanel() {
       <h2 className="auth-panel__title">你的账户</h2>
       <p className="auth-panel__copy">你好，{user.name || user.email}。</p>
 
-      <form className="account-name-form" onSubmit={handleNameSubmit}>
-        <label className="auth-field">
-          <span>显示名称</span>
-          <input
-            name="name"
-            type="text"
-            autoComplete="name"
-            placeholder="怎么称呼你"
-            maxLength={80}
-            value={nameValue}
-            onChange={(event) => setNameValue(event.target.value)}
-          />
-        </label>
-        <button className="auth-submit auth-submit--compact" type="submit" disabled={nameBusy}>
-          <span>{nameBusy ? "保存中…" : "保存名称"}</span>
-        </button>
-        <p className="auth-status" role="status" aria-live="polite">
-          {nameStatus}
-        </p>
-      </form>
+      <div className="account-name">
+        <span className="mono-label">显示名称</span>
+        {editingName ? (
+          <form className="account-name__edit" onSubmit={handleNameSubmit}>
+            <label className="auth-field">
+              <span>修改名称</span>
+              <input
+                ref={nameInputRef}
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="怎么称呼你"
+                maxLength={80}
+                value={nameValue}
+                onChange={(event) => setNameValue(event.target.value)}
+              />
+            </label>
+            <button className="auth-submit auth-submit--compact" type="submit" disabled={nameBusy}>
+              <span>{nameBusy ? "修改中…" : "修改名称"}</span>
+            </button>
+            <button
+              className="account-name__cancel"
+              type="button"
+              onClick={cancelEditingName}
+              disabled={nameBusy}
+            >
+              取消
+            </button>
+            <p className="auth-status" role="status" aria-live="polite">
+              {nameStatus}
+            </p>
+          </form>
+        ) : (
+          <div className="account-name__view">
+            <button
+              className="account-name__display"
+              type="button"
+              title="双击修改名称"
+              aria-label="双击修改显示名称"
+              onDoubleClick={startEditingName}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  startEditingName();
+                }
+              }}
+            >
+              <span className="account-name__value">{user.name || "未设置名称"}</span>
+              <span className="account-name__hint">双击修改</span>
+            </button>
+            <p className="auth-status" role="status" aria-live="polite">
+              {nameStatus}
+            </p>
+          </div>
+        )}
+      </div>
 
       <div className="account-avatar">
         <div className="account-avatar__frame">
