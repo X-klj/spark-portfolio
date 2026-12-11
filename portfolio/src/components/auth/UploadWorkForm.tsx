@@ -138,20 +138,22 @@ export function UploadWorkForm() {
           </label>
           <p className="auth-note upload-mode-note">
             {workType === "video"
-              ? "视频作品：请上传封面图和 MP4 / WebM 视频文件。"
+              ? "视频作品：只需上传 MP4 / WebM 视频文件，封面会自动从视频中截取。"
               : "图像 / 系列作品：请上传封面图，作品图片可选。"}
           </p>
-          <label className="auth-field auth-field--full">
-            <span>封面图 / 视频封面 *</span>
-            <input
-              className="auth-file"
-              name="cover"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
-              onChange={handleCoverChange}
-            />
-          </label>
+          {workType !== "video" ? (
+            <label className="auth-field auth-field--full">
+              <span>封面图 *</span>
+              <input
+                className="auth-file"
+                name="cover"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+                onChange={handleCoverChange}
+              />
+            </label>
+          ) : null}
           {workType === "video" ? (
             <label className="auth-field auth-field--full">
               <span>视频文件 *</span>
@@ -164,19 +166,21 @@ export function UploadWorkForm() {
               />
             </label>
           ) : null}
-          <label className="auth-field auth-field--full">
-            <span>作品图片（可选，多选）</span>
-            <input
-              className="auth-file"
-              name="media"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-            />
-          </label>
+          {workType !== "video" ? (
+            <label className="auth-field auth-field--full">
+              <span>作品图片（可选，多选）</span>
+              <input
+                className="auth-file"
+                name="media"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+              />
+            </label>
+          ) : null}
         </div>
 
-        {coverPreview ? (
+        {coverPreview && workType !== "video" ? (
           <div className="upload-preview">
             <img src={coverPreview} alt="封面预览" />
             <span className="mono-label">Cover preview</span>
@@ -189,7 +193,8 @@ export function UploadWorkForm() {
         </button>
         <p className="auth-status" role="status" aria-live="polite">{status}</p>
         <p className="auth-note">
-          封面支持 JPG / PNG / WebP，视频支持 MP4 / WebM；视频最大 100MB。
+          图像封面支持 JPG / PNG / WebP，视频支持 MP4 / WebM。
+          视频无需另外上传封面或图片，系统会自动截取视频画面作为封面。
           作品和提示词会归属当前登录账户，可在详情页删除。
         </p>
       </form>

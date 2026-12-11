@@ -234,9 +234,9 @@ npm start
 
 `POST /api/works` 使用 `multipart/form-data`：
 
-- `cover`：封面图，必填，JPG / PNG / WebP，最大 10MB
-- `video`：影像作品的视频文件，MP4 / WebM，最大 100MB
-- `media`：可选，最多 12 张作品图片
+- `cover`：图像 / 系列作品的封面图，必填，JPG / PNG / WebP，最大 10MB；视频作品可不传
+- `video`：影像作品的视频文件，MP4 / WebM，最大 100MB；如果未传 `cover`，服务端会用 FFmpeg 自动截取视频画面作为封面
+- `media`：图像 / 系列作品可选，最多 12 张作品图片；视频作品不需要
 - `title`、`year`、`type`、`aspect`、`summary`：必填
 - `slug`、`titleEn`、`description`、`prompt`、`tags`、`tools`、`featured`、`credits`、`coverAlt`：可选
 
@@ -258,7 +258,7 @@ curl -X POST http://localhost:4000/api/works \
   -F "cover=@cover.jpg;type=image/jpeg"
 ```
 
-上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。`works.prompt` 保存生成提示词；视频作品使用 `work_media.kind = "video"`，封面图作为视频 poster。
+上传文件保存到 `backend/uploads/works/`，通过 `/uploads/works/...` 访问。作品数据写入 `works`、`work_media`、`work_paragraphs`、`work_tags` 和 `work_tools`。`works.prompt` 保存生成提示词；视频作品使用 `work_media.kind = "video"`。视频封面由 FFmpeg 从视频中自动截取，不需要用户单独上传封面或作品图片。
 
 `works.uploaded_by` 记录上传者。`DELETE /api/works/:slug` 只允许上传者本人调用；其他登录用户返回 `403`，未登录返回 `401`。
 

@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Router } from "express";
@@ -209,6 +211,53 @@ function cleanupFiles(files) {
   }
 }
 
+function runFfmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn("ffmpeg", args, { windowsHide: true });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(stderr || `ffmpeg exited with code ${code}`));
+    });
+  });
+}
+
+async function generateVideoPoster(videoPath, outputPath) {
+  for (const seek of ["0.2", "0"]) {
+    try {
+      await runFfmpeg([
+        "-y",
+        "-ss",
+        seek,
+        "-i",
+        videoPath,
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=1280:-2:force_original_aspect_ratio=decrease",
+        "-q:v",
+        "3",
+        outputPath,
+      ]);
+      if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+        return;
+      }
+    } catch {
+      // Try the first frame as a fallback.
+    }
+  }
+
+  throw new HttpError(
+    500,
+    "POSTER_GENERATION_FAILED",
+    "无法从视频生成封面，请更换视频格式后重试"
+  );
+}
+
 async function upsertDictionary(connection, table, name) {
   const clean = name.trim();
   if (!clean) return null;
@@ -244,11 +293,7 @@ router.post(
         req.files?.cover?.[0] ||
         (req.files?.media || []).find((file) => file.mimetype.startsWith("image/"));
 
-      if (!coverFile) {
-        throw new HttpError(400, "COVER_REQUIRED", "请上传作品封面图");
-      }
-
-      if (!coverFile.mimetype.startsWith("image/")) {
+      if (coverFile && !coverFile.mimetype.startsWith("image/")) {
         throw new HttpError(400, "INVALID_COVER", "作品封面必须是图片");
       }
 
@@ -256,13 +301,31 @@ router.post(
         throw new HttpError(400, "VIDEO_REQUIRED", "影像作品需要上传视频文件");
       }
 
+      if (!coverFile && !videoFile) {
+        throw new HttpError(400, "COVER_REQUIRED", "请上传作品封面图");
+      }
+
       const workType = videoFile ? "video" : data.type;
       const mediaFiles = [];
-      if (videoFile) mediaFiles.push(videoFile);
-      for (const file of req.files?.media || []) mediaFiles.push(file);
-      if (mediaFiles.length === 0) mediaFiles.push(coverFile);
 
-      const coverUrl = `/uploads/works/${coverFile.filename}`;
+      if (videoFile) {
+        mediaFiles.push(videoFile);
+      } else {
+        mediaFiles.push(...(req.files?.media || []));
+        if (mediaFiles.length === 0) mediaFiles.push(coverFile);
+      }
+
+      let coverUrl = coverFile ? `/uploads/works/${coverFile.filename}` : null;
+
+      if (!coverUrl && videoFile) {
+        const posterFilename = `work-${Date.now()}-${crypto
+          .randomBytes(4)
+          .toString("hex")}-poster.jpg`;
+        const posterPath = path.join(uploadsDir, "works", posterFilename);
+        await generateVideoPoster(videoFile.path, posterPath);
+        files.push({ path: posterPath });
+        coverUrl = `/uploads/works/${posterFilename}`;
+      }
       const slug = await uniqueSlug(
         data.slug || slugify(data.titleEn || data.title)
       );
