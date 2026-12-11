@@ -49,7 +49,7 @@ const verifyLimiter = rateLimit({
 
 const requestCodeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 3,
+  limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: { code: "RATE_LIMITED", message: "验证码请求过于频繁，请稍后再试" } },

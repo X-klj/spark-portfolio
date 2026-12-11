@@ -46,7 +46,7 @@ export function LoginForm() {
         body: JSON.stringify({ email: emailInput.value.trim() }),
       });
       setCodeStatus({
-        message: "如果邮箱已注册，验证码已发送。请查收 QQ 邮箱。",
+        message: "验证码已发送至已注册邮箱。新邮箱请先注册。",
         state: "success",
       });
       setCountdown(60);
@@ -178,7 +178,7 @@ export function LoginForm() {
         <p className="auth-status" role="status" aria-live="polite" data-state={codeStatus?.state}>
           {codeStatus?.message || ""}
         </p>
-        <p className="auth-note">验证码由 QQ 邮箱发送，10 分钟内有效。</p>
+        <p className="auth-note">验证码只发送给已注册邮箱。新邮箱请先注册，验证码 10 分钟内有效。</p>
       </form>
 
       <form
