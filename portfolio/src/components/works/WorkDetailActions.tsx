@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { authErrorMessage, authFetch } from "@/lib/auth-api";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -13,6 +13,8 @@ export function WorkDetailActions({
   uploadedBy?: number | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const currentSlug = pathname.split("/").filter(Boolean).pop() || slug;
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +28,7 @@ export function WorkDetailActions({
     setError("");
 
     try {
-      await authFetch(`/api/works/${encodeURIComponent(slug)}`, {
+      await authFetch(`/api/works/${encodeURIComponent(currentSlug)}`, {
         method: "DELETE",
       });
       router.push("/works");
