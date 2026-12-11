@@ -2003,3 +2003,8 @@ input, select, textarea { font: inherit; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---------- upload mode ---------- */
+.upload-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+.upload-mode-note { margin: 0; }
+.upload-mode-note { grid-column: 1 / -1; }

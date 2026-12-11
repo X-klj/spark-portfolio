@@ -63,6 +63,26 @@ export function UploadWorkForm() {
       </p>
 
       <form className="auth-form upload-form" onSubmit={handleSubmit}>
+        <div className="auth-mode upload-mode" role="tablist" aria-label="上传类型">
+          {[
+            ["image", "图像作品"],
+            ["video", "视频作品"],
+            ["series", "系列作品"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={workType === value}
+              className={workType === value ? "is-active" : undefined}
+              onClick={() => setWorkType(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input type="hidden" name="type" value={workType} />
+
         <div className="upload-grid">
           <label className="auth-field">
             <span>标题 *</span>
@@ -75,18 +95,6 @@ export function UploadWorkForm() {
           <label className="auth-field">
             <span>年份 *</span>
             <input name="year" type="number" min={1900} max={2100} defaultValue={new Date().getFullYear()} required />
-          </label>
-          <label className="auth-field">
-            <span>类型 *</span>
-            <select
-              name="type"
-              value={workType}
-              onChange={(event) => setWorkType(event.currentTarget.value)}
-            >
-              <option value="image">图像</option>
-              <option value="video">影像</option>
-              <option value="series">系列</option>
-            </select>
           </label>
           <label className="auth-field">
             <span>比例 *</span>
@@ -128,6 +136,11 @@ export function UploadWorkForm() {
             <span>工具（逗号分隔）</span>
             <input name="tools" type="text" placeholder="ComfyUI, Photoshop" />
           </label>
+          <p className="auth-note upload-mode-note">
+            {workType === "video"
+              ? "视频作品：请上传封面图和 MP4 / WebM 视频文件。"
+              : "图像 / 系列作品：请上传封面图，作品图片可选。"}
+          </p>
           <label className="auth-field auth-field--full">
             <span>封面图 / 视频封面 *</span>
             <input
